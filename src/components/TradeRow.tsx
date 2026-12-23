@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 interface TradeRowProps {
   trade: Trade;
   onEdit: (trade: Trade) => void;
-  onDelete: (id: string) => void;
+  onDelete: (trade: Trade) => void;
 }
 
 const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
@@ -65,10 +65,10 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
       </div>
 
       <div className="flex gap-1">
-        <Button variant="ghost" size="icon" onClick={() => onEdit(trade)} className="h-8 w-8 text-muted-foreground hover:text-gold">
+        <Button variant="ghost" size="icon" aria-label="Modifier le trade" onClick={() => onEdit(trade)} className="h-8 w-8 text-muted-foreground hover:text-gold">
           <Edit className="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => onDelete(trade.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+        <Button variant="ghost" size="icon" aria-label="Supprimer le trade" onClick={() => onDelete(trade)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
           <Trash2 className="w-4 h-4" />
         </Button>
       </div>

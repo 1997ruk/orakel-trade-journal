@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trade, Direction, Resultat, Emotion, SETUPS, ACTIFS, EMOTIONS } from '@/types/trade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -42,9 +42,20 @@ const defaultForm = {
 const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps) => {
   const [form, setForm] = useState(initialData ? { ...initialData, tags: initialData.tags || [] } : { ...defaultForm });
   const [uploading, setUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initialData?.imageUrl || null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
   const { user } = useAuth();
+
+  // Screenshots are private: showing a saved one takes a temporary link
+  const savedImage = initialData?.imageUrl;
+  useEffect(() => {
+    if (!savedImage) return;
+    let active = true;
+    supabase.storage.from('trade-screenshots').createSignedUrl(savedImage, 60 * 60).then(({ data }) => {
+      if (active && data) setPreviewUrl(prev => prev ?? data.signedUrl);
+    });
+    return () => { active = false; };
+  }, [savedImage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +77,6 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
     const path = `${user.id}/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('trade-screenshots').upload(path, file);
     if (!error) {
-      const { data: { publicUrl } } = supabase.storage.from('trade-screenshots').getPublicUrl(path);
       update('imageUrl', path);
       setPreviewUrl(URL.createObjectURL(file));
     }
@@ -174,10 +184,14 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           <div>
             <Label>Capture d'écran</Label>
             <div className="mt-1">
-              {previewUrl ? (
+              {form.imageUrl ? (
                 <div className="relative inline-block">
-                  <img src={previewUrl} alt="Trade screenshot" className="max-h-32 rounded-lg border border-border" />
-                  <button type="button" onClick={removeImage} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1">
+                  {previewUrl ? (
+                    <img src={previewUrl} alt="Capture d'écran du trade" className="max-h-32 rounded-lg border border-border" />
+                  ) : (
+                    <p className="p-3 rounded-lg border border-border text-sm text-muted-foreground">Capture enregistrée (aperçu indisponible)</p>
+                  )}
+                  <button type="button" aria-label="Retirer la capture" onClick={removeImage} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="w-3 h-3" />
                   </button>
                 </div>

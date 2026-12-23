@@ -9,6 +9,10 @@ import TradeRow from '@/components/TradeRow';
 import { Trade } from '@/types/trade';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -26,6 +30,7 @@ import { SETUPS, ACTIFS } from '@/types/trade';
 import DailyReminder from '@/components/DailyReminder';
 import WeeklyGoalsPanel from '@/components/WeeklyGoals';
 import { APP_VERSION } from '@/constants/version';
+import { useToast } from '@/hooks/use-toast';
 
 const PERIOD_LABELS: Record<Period, string> = {
   all: 'Tout',
@@ -37,8 +42,10 @@ const PERIOD_LABELS: Record<Period, string> = {
 const Index = () => {
   const { trades, stats, loading, addTrade, updateTrade, deleteTrade } = useTrades();
   const { signOut } = useAuth();
+  const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editTrade, setEditTrade] = useState<Trade | undefined>();
+  const [tradeToDelete, setTradeToDelete] = useState<Trade | undefined>();
   const [filterActif, setFilterActif] = useState('all');
   const [filterSetup, setFilterSetup] = useState('all');
   const [searchDate, setSearchDate] = useState('');
@@ -59,6 +66,16 @@ const Index = () => {
   const handleEdit = (trade: Trade) => {
     setEditTrade(trade);
     setFormOpen(true);
+  };
+
+  const handleSignOut = async () => {
+    const { unsynced } = await signOut();
+    if (unsynced > 0) {
+      toast({
+        title: `${unsynced} modification${unsynced > 1 ? 's' : ''} non synchronisée${unsynced > 1 ? 's' : ''}`,
+        description: 'Elles restent sur cet appareil et seront envoyées à votre prochaine connexion ici.',
+      });
+    }
   };
 
   const handleSubmit = (data: Omit<Trade, 'id'>) => {
@@ -99,7 +116,7 @@ const Index = () => {
               <Plus className="w-4 h-4" /> Nouveau Trade
             </Button>
             <span className="text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
-            <Button variant="ghost" size="icon" onClick={signOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion">
+            <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
@@ -178,7 +195,7 @@ const Index = () => {
                   <p className="text-center text-muted-foreground py-8">Aucun trade sur cette période.</p>
                 ) : (
                   [...periodTrades].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5).map(t => (
-                    <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={deleteTrade} />
+                    <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={setTradeToDelete} />
                   ))
                 )}
               </div>
@@ -218,7 +235,7 @@ const Index = () => {
                   <BookOpen className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                   <p className="text-muted-foreground">Aucun trade trouvé</p>
                 </div>
-              ) : filteredTrades.map(t => <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={deleteTrade} />)}
+              ) : filteredTrades.map(t => <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={setTradeToDelete} />)}
             </div>
           </TabsContent>
 
@@ -294,12 +311,35 @@ const Index = () => {
         </Tabs>
       </main>
 
+      {/* The key gives each edited trade its own form, filled with that trade's values */}
       <TradeForm
+        key={editTrade?.id ?? 'new'}
         open={formOpen}
         onOpenChange={(open) => { setFormOpen(open); if (!open) setEditTrade(undefined); }}
         onSubmit={handleSubmit}
         initialData={editTrade}
       />
+
+      <AlertDialog open={!!tradeToDelete} onOpenChange={(open) => { if (!open) setTradeToDelete(undefined); }}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer ce trade ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tradeToDelete && `${tradeToDelete.actif} ${tradeToDelete.direction} du ${new Date(tradeToDelete.date).toLocaleDateString('fr-FR')}. `}
+              Cette action est définitive.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-border">Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (tradeToDelete) deleteTrade(tradeToDelete.id); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
