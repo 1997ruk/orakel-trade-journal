@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="259" height="71" viewBox="0 0 259 71">
+  <!-- Logo of Orakel Trading Academy, for dark backgrounds. Traced from a 258 x 70 image. -->
+  <defs>
+    <linearGradient id="gold">
+      <stop offset="0" stop-color="#bf9750" />
+      <stop offset=".48" stop-color="#f8e894" />
+      <stop offset="1" stop-color="#bf9750" />
+    </linearGradient>
+    <!-- Levels the ends of the slanted strokes -->
+    <clipPath id="line"><path d="M0 53.4H259V70H0Z" /></clipPath>
+  </defs>
+  <g fill="url(#gold)">
+    <path fill-rule="evenodd" d="M21 .8H30C42 .8 50 9.5 50 21.8S42 43 30 43H21C9 43 1 34 1 21.8S9 .8 21 .8ZM22 8.5C14 8.5 9 14 9 21.8S14 35.3 22 35.3H29C37 35.3 42 29.5 42 21.8S37 8.5 29 8.5Z" />
+    <path d="M54.5 .8H77C86 .8 90.5 7 90.5 15.8C90.5 22.5 87.2 27.5 82.3 30.1L92.8 43.2H81.3L66.5 24.3H76.5C80.5 24.3 82.6 20.5 82.6 16.3C82.6 11.8 80.5 8.3 76.5 8.3H54.5Z" />
+    <path d="M94.8 43.2 117.5 3.6C118.6 1.7 119.7 .6 121.5 .6H123.5C125.3 .6 126.4 1.7 127.5 3.6L149.8 43.2H140L122.5 11 104.8 43.2Z" />
+    <path d="M151.4 14.7 172.7 .8H184L154.6 21.4 184.6 43.2H173.3L151.4 28Z" />
+    <path d="M189.5 .8H216.5V8.3H189.5ZM189.5 18.5H215.5V25.5H189.5ZM189.5 35.7H216.5V43.2H189.5Z" />
+    <path d="M222.5 .8H230.5V43.2H222.5ZM234.5 35.7H258.5V43.2H234.5Z" />
+  </g>
+  <g clip-path="url(#line)" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round">
+    <path d="M1.5 55H17.5M9 55V70" />
+    <path d="M19 70V55H30.5C33 55 33.5 57.5 33.5 59.2S33 63.3 30.5 63.3H20M29.5 63.3 35.5 70" />
+    <path d="M37 70 44.6 55H46.8L55 70M40.5 65.3H51.5" />
+    <path d="M59 55H67.5C71 55 72.6 58 72.6 61.5S71 68.3 67.5 68.3H59Z" />
+    <path d="M77 53.3V70M83 70V55L97 68.5V53.3" />
+    <path d="M116.5 55H106C102.8 55 101.6 58 101.6 61.5S102.8 68.3 106 68.3H115.3V61.8H107.5" />
+    <path d="M127 70 136 55H138.2L146.5 70M131 65.3H143M165 70 172 55H174L182.5 70M168.5 65.3H179.5" />
+    <path d="M162.5 55H153C149.5 55 148 58 148 61.5S149.5 68.3 153 68.3H162.5" />
+    <path d="M186 55H195C198.5 55 200 58 200 61.5S198.5 68.3 195 68.3H186Z" />
+    <path d="M217.5 55H205V68.3H217.5M205 61.6H217.5" />
+    <path d="M220.8 70 224.3 55H226L231 67.5 236 55H237.7L241.2 70M241.5 53.8 249.5 62.3 257.5 53.8M249.5 62V70" />
+  </g>
+</svg>

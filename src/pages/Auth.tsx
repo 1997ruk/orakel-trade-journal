@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BarChart3, Mail, Lock, User } from 'lucide-react';
+import { Mail, Lock, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const Auth = () => {
@@ -52,12 +53,8 @@ const Auth = () => {
       </Helmet>
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl gradient-gold flex items-center justify-center mx-auto mb-4">
-            <BarChart3 className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-2xl font-bold">
-            <span className="text-gold">Orakel</span> Trading Journal
-          </h1>
+          <img src={logo} alt="Orakel Trading Academy" width={259} height={71} className="mx-auto mb-4 h-auto w-60" />
+          <h1 className="text-xl font-semibold">Journal de trading</h1>
           <p className="text-muted-foreground mt-2">
             {showReset ? 'Réinitialiser le mot de passe' : isLogin ? 'Connectez-vous à votre compte' : 'Créez votre compte'}
           </p>

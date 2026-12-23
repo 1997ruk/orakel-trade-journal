@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import logoUrl from '@/assets/logo.svg';
 import { Trade, TradeStats } from '@/types/trade';
 import { formatDay, formatR, signedR, sortNewestFirst, todayISO } from './trades';
 
@@ -20,7 +21,23 @@ export function journalRows(trades: Trade[]): string[][] {
   ]);
 }
 
-export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
+/** The PDF library does not read SVG: draw the logo large enough to print well. */
+async function logoAsPng(): Promise<string | null> {
+  try {
+    const image = new Image();
+    image.src = logoUrl;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth * 4;
+    canvas.height = image.naturalHeight * 4;
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return null; // the name is written instead
+  }
+}
+
+export async function exportJournalPdf(trades: Trade[], stats: TradeStats) {
   const doc = new jsPDF({ orientation: 'landscape' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const gold = [212, 175, 55] as const;
@@ -32,7 +49,15 @@ export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
   doc.setTextColor(...gold);
   doc.setFontSize(20);
   doc.setFont('helvetica', 'bold');
-  doc.text('Orakel Trading Journal', 14, 18);
+  const logo = await logoAsPng();
+  if (logo) {
+    doc.addImage(logo, 'PNG', 14, 6, 58, 58 * 71 / 259);
+    doc.setFontSize(13);
+    doc.setTextColor(255, 255, 255);
+    doc.text('Journal de trading', 80, 16);
+  } else {
+    doc.text('Orakel Trading Journal', 14, 18);
+  }
   doc.setFontSize(9);
   doc.setTextColor(180, 180, 180);
   doc.text(`Exporté le ${new Date().toLocaleDateString('fr-FR')}`, pageWidth - 14, 18, { align: 'right' });
@@ -99,7 +124,7 @@ export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
       const pageH = doc.internal.pageSize.getHeight();
       doc.setFontSize(7);
       doc.setTextColor(120, 120, 120);
-      doc.text(`Orakel Trading Journal — Page ${doc.getCurrentPageInfo().pageNumber}`, pageWidth / 2, pageH - 6, { align: 'center' });
+      doc.text(`Orakel Trading Academy — Journal de trading — Page ${doc.getCurrentPageInfo().pageNumber}`, pageWidth / 2, pageH - 6, { align: 'center' });
     },
   });
 
