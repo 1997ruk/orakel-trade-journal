@@ -47,16 +47,8 @@ export default defineConfig(({ mode }) => ({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "supabase-api-cache",
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 },
-              cacheableResponse: { statuses: [0, 200] },
-              networkTimeoutSeconds: 5,
-            },
-          },
+          // Supabase responses are not cached on purpose: offline data lives in IndexedDB, and
+          // the sync would take an outdated list for the current one and drop recent trades.
         ],
         offlineGoogleAnalytics: false,
       },

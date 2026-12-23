@@ -1,233 +1,269 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import {
-  getAllPendingOps,
-  deletePendingOp,
-  putLocalTrades,
-  deleteLocalTrade,
-  putLocalTrade,
-  getAllLocalTrades,
+  completePendingOps,
+  countUnsynced,
   getLocalGoals,
-  putLocalGoals,
+  getPendingOps,
+  markGoalsSynced,
+  mergeRemoteGoals,
+  mergeRemoteTrades,
   type LocalTrade,
   type PendingOperation,
 } from './indexedDB';
 
 export type SyncState = 'offline' | 'syncing' | 'synced' | 'error';
 
-type SyncListener = (state: SyncState) => void;
+export interface SyncStatusInfo {
+  state: SyncState;
+  /** Changes made on this device that the server does not have yet. */
+  pending: number;
+}
+
+type SyncListener = (status: SyncStatusInfo) => void;
+
+const SYNC_INTERVAL_MS = 5 * 60 * 1000;
+const FIRST_RETRY_MS = 5 * 1000;
+const PAGE_SIZE = 1000;
 
 let listeners: SyncListener[] = [];
-let currentState: SyncState = navigator.onLine ? 'synced' : 'offline';
-let syncInterval: ReturnType<typeof setInterval> | null = null;
+let current: SyncStatusInfo = { state: navigator.onLine ? 'synced' : 'offline', pending: 0 };
 
-export function getSyncState() { return currentState; }
+export function getSyncStatus() { return current; }
 
-export function onSyncStateChange(fn: SyncListener) {
+export function onSyncStatusChange(fn: SyncListener) {
   listeners.push(fn);
   return () => { listeners = listeners.filter(l => l !== fn); };
 }
 
-function setState(s: SyncState) {
-  currentState = s;
-  listeners.forEach(fn => fn(s));
+async function publish(state: SyncState, userId: string) {
+  const pending = await countUnsynced(userId).catch(() => current.pending);
+  current = { state, pending };
+  listeners.forEach(fn => fn(current));
 }
 
-export async function syncPendingOps(userId: string): Promise<void> {
-  if (!navigator.onLine) { setState('offline'); return; }
+/** A request the server did not accept. */
+class SyncError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'SyncError';
+  }
 
-  const ops = await getAllPendingOps();
-  if (ops.length === 0) { setState('synced'); return; }
+  /** The server refused this change in particular: the others can still go through. */
+  get isRejection() {
+    const retryable = this.status === 401 || this.status === 408 || this.status === 429;
+    return this.status >= 400 && this.status < 500 && !retryable;
+  }
+}
 
-  setState('syncing');
+function assertOk({ error, status }: { error: { message: string } | null; status: number }) {
+  if (error) throw new SyncError(error.message, status);
+}
 
-  for (const op of ops) {
+/**
+ * Without a session, Supabase answers as an anonymous visitor: an empty list and no error,
+ * which would read as "every trade was deleted". With another account's session, updates
+ * would silently match nothing.
+ */
+async function assertSession(userId: string) {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (session?.user.id !== userId) throw error ?? new Error('No active session for this account');
+}
+
+// --- Sync ---
+
+let running: Promise<void> | null = null;
+let nextUserId: string | null = null;
+
+/**
+ * Sends local changes, then refreshes local data from the server. Runs one at a time: a call
+ * made during a sync triggers another pass, and resolves once that pass is done.
+ */
+export function fullSync(userId: string): Promise<void> {
+  if (running) {
+    nextUserId = userId;
+    return running;
+  }
+  running = (async () => {
     try {
-      await processOp(op, userId);
-      await deletePendingOp(op.id);
-      // Mark local trade as synced
-      if (op.type !== 'delete' && op.data) {
-        await putLocalTrade({ ...op.data as LocalTrade, sync_status: 'synced' });
+      let target: string | null = userId;
+      while (target) {
+        nextUserId = null;
+        await runSync(target);
+        target = nextUserId;
       }
-    } catch (err) {
-      console.error('Sync op failed', op.id, err);
-      setState('error');
-      return;
+    } finally {
+      running = null;
     }
-  }
-
-  setState('synced');
+  })();
+  return running;
 }
 
-async function processOp(op: PendingOperation, userId: string) {
-  switch (op.type) {
-    case 'insert': {
-      const d = op.data!;
-      const { error } = await supabase.from('trades').insert({
-        id: d.id,
-        user_id: userId,
-        date: d.date!,
-        actif: d.actif!,
-        setup: d.setup!,
-        direction: d.direction!,
-        prix_entree: d.prix_entree!,
-        stop_loss: d.stop_loss!,
-        take_profit: d.take_profit!,
-        risque_pourcentage: d.risque_pourcentage!,
-        taille_position: d.taille_position!,
-        resultat: d.resultat!,
-        r_multiple: d.r_multiple!,
-        trade_respecte: d.trade_respecte!,
-        emotion: d.emotion!,
-        note_avant: d.note_avant || '',
-        note_apres: d.note_apres || '',
-        image_url: d.image_url || null,
-        tags: d.tags || [],
-      } as any);
-      if (error) throw error;
-      break;
-    }
-    case 'update': {
-      const updates: Record<string, unknown> = { ...op.data };
-      delete updates.id;
-      delete updates.user_id;
-      delete updates.sync_status;
-      const { error } = await supabase.from('trades').update(updates).eq('id', op.trade_id).eq('user_id', userId);
-      if (error) throw error;
-      break;
-    }
-    case 'delete': {
-      const { error } = await supabase.from('trades').delete().eq('id', op.trade_id).eq('user_id', userId);
-      if (error) throw error;
-      break;
-    }
+async function runSync(userId: string) {
+  if (!navigator.onLine) {
+    await publish('offline', userId);
+    return;
   }
-}
-
-export async function pullFromSupabase(userId: string): Promise<void> {
-  if (!navigator.onLine) return;
-
-  const { data, error } = await supabase
-    .from('trades')
-    .select('*')
-    .eq('user_id', userId)
-    .order('date', { ascending: false });
-
-  if (error || !data) return;
-
-  // Get local pending ops to avoid overwriting pending changes
-  const pendingOps = await getAllPendingOps();
-  const pendingTradeIds = new Set(pendingOps.map(o => o.trade_id));
-
-  const remoteTrades: LocalTrade[] = data
-    .filter(t => !pendingTradeIds.has(t.id))
-    .map(t => ({
-      id: t.id,
-      user_id: t.user_id,
-      date: t.date,
-      actif: t.actif,
-      setup: t.setup,
-      direction: t.direction,
-      prix_entree: t.prix_entree,
-      stop_loss: t.stop_loss,
-      take_profit: t.take_profit,
-      risque_pourcentage: t.risque_pourcentage,
-      taille_position: t.taille_position,
-      resultat: t.resultat,
-      r_multiple: t.r_multiple,
-      trade_respecte: t.trade_respecte,
-      emotion: t.emotion,
-      note_avant: t.note_avant || '',
-      note_apres: t.note_apres || '',
-      image_url: t.image_url || null,
-      tags: (t as any).tags || [],
-      sync_status: 'synced' as const,
-    }));
-
-  await putLocalTrades(remoteTrades);
-
-  // Remove local trades that were deleted remotely (not pending)
-  const local = await getAllLocalTrades(userId);
-  const remoteIds = new Set(data.map(t => t.id));
-  for (const lt of local) {
-    if (!remoteIds.has(lt.id) && !pendingTradeIds.has(lt.id)) {
-      await deleteLocalTrade(lt.id);
-    }
-  }
-}
-
-export async function fullSync(userId: string) {
-  if (!navigator.onLine) { setState('offline'); return; }
-  setState('syncing');
+  await publish('syncing', userId);
   try {
-    await syncPendingOps(userId);
-    await pullFromSupabase(userId);
+    const allAccepted = await pushPendingOps(userId);
+    await pullTrades(userId);
     await syncWeeklyGoals(userId);
-    setState('synced');
-  } catch {
-    setState('error');
+    await publish(allAccepted ? 'synced' : 'error', userId);
+  } catch (err) {
+    console.error('Sync failed', err);
+    await publish(navigator.onLine ? 'error' : 'offline', userId);
+  }
+}
+
+/**
+ * Sends the pending changes, one trade at a time. A trade the server refuses stays in the
+ * queue without holding back the others. Returns whether all were accepted.
+ */
+async function pushPendingOps(userId: string): Promise<boolean> {
+  const refusedTrades = new Set<string>();
+  for (;;) {
+    // Read again each time: another tab may have sent the next changes already.
+    const pending = await getPendingOps(userId);
+    const next = pending.find(op => !refusedTrades.has(op.trade_id));
+    if (!next) return refusedTrades.size === 0;
+    const ops = pending.filter(op => op.trade_id === next.trade_id);
+    await assertSession(userId);
+    try {
+      await sendTradeChanges(userId, next.trade_id, ops);
+    } catch (err) {
+      if (!(err instanceof SyncError && err.isRejection)) throw err;
+      console.error('Trade refused by the server', next.trade_id, err);
+      refusedTrades.add(next.trade_id);
+      continue;
+    }
+    await completePendingOps(ops);
+  }
+}
+
+/**
+ * Sends the net result of several changes to one trade, so that correcting a refused trade,
+ * or deleting it, is enough to unblock it.
+ */
+async function sendTradeChanges(userId: string, tradeId: string, ops: PendingOperation[]) {
+  const table = () => supabase.from('trades');
+
+  if (ops.some(op => op.type === 'delete')) {
+    assertOk(await table().delete().eq('id', tradeId).eq('user_id', userId));
+    return;
+  }
+
+  let created: LocalTrade | undefined;
+  let changes: Partial<LocalTrade> | undefined;
+  for (const op of ops) {
+    if (op.type === 'insert') created = op.data;
+    if (op.type === 'update') changes = { ...changes, ...op.data };
+  }
+
+  if (created) {
+    const { sync_status: _status, ...trade } = { ...created, ...changes };
+    const row: TablesInsert<'trades'> = { ...trade, id: tradeId, user_id: userId };
+    // An earlier attempt may have been saved with its response lost: sending it again must
+    // succeed, without overwriting what happened to the trade since.
+    assertOk(await table().upsert(row, { onConflict: 'id', ignoreDuplicates: true }));
+  }
+  if (changes) {
+    const { id: _id, user_id: _user, sync_status: _status, ...rest } = changes;
+    const row: TablesUpdate<'trades'> = rest;
+    assertOk(await table().update(row).eq('id', tradeId).eq('user_id', userId));
+  }
+}
+
+async function pullTrades(userId: string) {
+  await assertSession(userId);
+  const remote = await fetchAllTrades(userId);
+  await assertSession(userId);
+  await mergeRemoteTrades(userId, remote);
+}
+
+/** The server caps the rows of one response (1000 by default), so read page by page. */
+async function fetchAllTrades(userId: string): Promise<LocalTrade[]> {
+  const trades: LocalTrade[] = [];
+  let lastId: string | null = null;
+  for (;;) {
+    let query = supabase.from('trades').select('*', { count: 'exact' }).eq('user_id', userId);
+    if (lastId) query = query.gt('id', lastId);
+    const response = await query.order('id').limit(PAGE_SIZE);
+    assertOk(response);
+    const rows = response.data ?? [];
+    for (const { created_at: _created, updated_at: _updated, ...row } of rows) {
+      trades.push({
+        ...row,
+        note_avant: row.note_avant ?? '',
+        note_apres: row.note_apres ?? '',
+        tags: row.tags ?? [],
+        sync_status: 'synced',
+      });
+    }
+    // `count` is the number of rows from this page on, whatever the server's cap is.
+    if (rows.length === 0 || (response.count !== null && rows.length >= response.count)) return trades;
+    lastId = rows[rows.length - 1].id;
   }
 }
 
 export function startAutoSync(userId: string) {
-  stopAutoSync();
-
-  // Sync on reconnect
-  const onOnline = () => fullSync(userId);
-  const onOffline = () => setState('offline');
-  window.addEventListener('online', onOnline);
+  const sync = () => { void fullSync(userId); };
+  const onOffline = () => { void publish('offline', userId); };
+  window.addEventListener('online', sync);
   window.addEventListener('offline', onOffline);
+  const interval = setInterval(() => { if (navigator.onLine) sync(); }, SYNC_INTERVAL_MS);
 
-  // Periodic sync every 5 min
-  syncInterval = setInterval(() => {
-    if (navigator.onLine) fullSync(userId);
-  }, 5 * 60 * 1000);
+  // After a failure, try again soon, then less and less often. This also covers coming back
+  // online with an expired session, which Supabase does not renew right away.
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let retryDelay = FIRST_RETRY_MS;
+  const stopListening = onSyncStatusChange(({ state }) => {
+    clearTimeout(retry);
+    if (state === 'synced') retryDelay = FIRST_RETRY_MS;
+    if (state === 'error') {
+      retry = setTimeout(sync, retryDelay);
+      retryDelay = Math.min(retryDelay * 2, SYNC_INTERVAL_MS);
+    }
+  });
 
-  // Initial sync
-  fullSync(userId);
+  sync();
 
   return () => {
-    window.removeEventListener('online', onOnline);
+    window.removeEventListener('online', sync);
     window.removeEventListener('offline', onOffline);
-    stopAutoSync();
+    clearInterval(interval);
+    clearTimeout(retry);
+    stopListening();
   };
-}
-
-function stopAutoSync() {
-  if (syncInterval) { clearInterval(syncInterval); syncInterval = null; }
 }
 
 // --- Weekly goals sync ---
 
-export async function syncWeeklyGoals(userId: string): Promise<void> {
+async function syncWeeklyGoals(userId: string): Promise<void> {
+  await assertSession(userId);
   const local = await getLocalGoals(userId);
 
-  if (!navigator.onLine) return;
-
-  if (local && local.sync_status === 'pending') {
-    const { error } = await supabase.from('weekly_goals').upsert({
+  if (local?.sync_status === 'pending') {
+    assertOk(await supabase.from('weekly_goals').upsert({
       user_id: userId,
       trades_target: local.trades_target,
       winrate_target: local.winrate_target,
       r_target: local.r_target,
-    }, { onConflict: 'user_id' });
-    if (!error) {
-      await putLocalGoals({ ...local, sync_status: 'synced' });
-    }
+    }, { onConflict: 'user_id' }));
+    await markGoalsSynced(local);
     return;
   }
 
-  const { data } = await supabase
+  const response = await supabase
     .from('weekly_goals')
     .select('trades_target, winrate_target, r_target')
     .eq('user_id', userId)
     .maybeSingle();
-
-  if (data) {
-    await putLocalGoals({
+  assertOk(response);
+  if (response.data) {
+    await mergeRemoteGoals({
       user_id: userId,
-      trades_target: data.trades_target,
-      winrate_target: data.winrate_target,
-      r_target: data.r_target,
+      ...response.data,
       sync_status: 'synced',
       updated_at: Date.now(),
     });

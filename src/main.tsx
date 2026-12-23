@@ -29,6 +29,9 @@ if (!isPreviewHost && !isInIframe && "serviceWorker" in navigator) {
   });
 }
 
+// Older versions cached API responses, which could bring back outdated or signed-out data
+if ("caches" in window) void caches.delete("supabase-api-cache");
+
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
     <App />

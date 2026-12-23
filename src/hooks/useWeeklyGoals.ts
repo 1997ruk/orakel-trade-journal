@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
 import { getLocalGoals, putLocalGoals } from '@/services/indexedDB';
-import { syncWeeklyGoals } from '@/services/syncService';
+import { fullSync, onSyncStatusChange } from '@/services/syncService';
 
 export interface WeeklyGoals {
   trades_target: number;
@@ -16,8 +16,7 @@ export function useWeeklyGoals() {
   const [goals, setGoals] = useState<WeeklyGoals>(DEFAULTS);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async (userId: string) => {
-    // 1. Read local first so the panel works offline
+  const loadLocal = useCallback(async (userId: string) => {
     const local = await getLocalGoals(userId);
     if (local) {
       setGoals({
@@ -27,38 +26,16 @@ export function useWeeklyGoals() {
       });
     }
     setLoading(false);
-
-    // 2. Sync with the backend in the background (push pending, else pull)
-    try {
-      await syncWeeklyGoals(userId);
-      const fresh = await getLocalGoals(userId);
-      if (fresh) {
-        setGoals({
-          trades_target: fresh.trades_target,
-          winrate_target: fresh.winrate_target,
-          r_target: fresh.r_target,
-        });
-      }
-    } catch (e) {
-      console.error('Weekly goals sync failed', e);
-    }
   }, []);
 
+  // Goals are sent and fetched by the same sync as the trades: show what it stored
   useEffect(() => {
     if (!user) return;
-    load(user.id);
-
-    const onOnline = () => load(user.id);
-    window.addEventListener('online', onOnline);
-    const interval = setInterval(() => {
-      if (navigator.onLine) load(user.id);
-    }, 5 * 60 * 1000);
-
-    return () => {
-      window.removeEventListener('online', onOnline);
-      clearInterval(interval);
-    };
-  }, [user, load]);
+    loadLocal(user.id);
+    return onSyncStatusChange(({ state }) => {
+      if (state !== 'syncing') loadLocal(user.id);
+    });
+  }, [user, loadLocal]);
 
   const saveGoals = useCallback(async (g: WeeklyGoals) => {
     if (!user) return;
@@ -69,9 +46,7 @@ export function useWeeklyGoals() {
       sync_status: 'pending',
       updated_at: Date.now(),
     });
-    if (navigator.onLine) {
-      await syncWeeklyGoals(user.id);
-    }
+    await fullSync(user.id);
   }, [user]);
 
   return { goals, loading, saveGoals };

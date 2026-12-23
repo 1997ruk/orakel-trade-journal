@@ -1,13 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Trade, TradeStats } from '@/types/trade';
-import {
-  getAllLocalTrades,
-  putLocalTrade,
-  deleteLocalTrade,
-  addPendingOp,
-  type LocalTrade,
-} from '@/services/indexedDB';
+import { getAllLocalTrades, recordLocalChange, type LocalTrade } from '@/services/indexedDB';
 import { startAutoSync, fullSync } from '@/services/syncService';
 
 function toTrade(lt: LocalTrade): Trade {
@@ -88,9 +82,9 @@ export function useTrades() {
       sync_status: 'pending',
     };
 
-    await putLocalTrade(localTrade);
-    await addPendingOp({
+    await recordLocalChange({
       id: crypto.randomUUID(),
+      user_id: user.id,
       type: 'insert',
       trade_id: id,
       data: localTrade,
@@ -101,7 +95,7 @@ export function useTrades() {
     setTrades(prev => [toTrade(localTrade), ...prev]);
 
     // Try immediate sync
-    if (navigator.onLine) fullSync(user.id).then(loadLocal);
+    fullSync(user.id).then(loadLocal);
   }, [user, loadLocal]);
 
   const updateTrade = useCallback(async (id: string, updates: Partial<Trade>) => {
@@ -126,16 +120,9 @@ export function useTrades() {
     if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
     if (updates.tags !== undefined) dbUpdates.tags = updates.tags;
 
-    // Update local
-    const locals = await getAllLocalTrades(user.id);
-    const existing = locals.find(t => t.id === id);
-    if (existing) {
-      const updated = { ...existing, ...dbUpdates, sync_status: 'pending' as const };
-      await putLocalTrade(updated);
-    }
-
-    await addPendingOp({
+    await recordLocalChange({
       id: crypto.randomUUID(),
+      user_id: user.id,
       type: 'update',
       trade_id: id,
       data: dbUpdates,
@@ -145,15 +132,15 @@ export function useTrades() {
     // Optimistic
     setTrades(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
 
-    if (navigator.onLine) fullSync(user.id).then(loadLocal);
+    fullSync(user.id).then(loadLocal);
   }, [user, loadLocal]);
 
   const deleteTrade = useCallback(async (id: string) => {
     if (!user) return;
 
-    await deleteLocalTrade(id);
-    await addPendingOp({
+    await recordLocalChange({
       id: crypto.randomUUID(),
+      user_id: user.id,
       type: 'delete',
       trade_id: id,
       timestamp: Date.now(),
@@ -161,7 +148,7 @@ export function useTrades() {
 
     setTrades(prev => prev.filter(t => t.id !== id));
 
-    if (navigator.onLine) fullSync(user.id).then(loadLocal);
+    fullSync(user.id).then(loadLocal);
   }, [user, loadLocal]);
 
   const stats = useMemo((): TradeStats => {
