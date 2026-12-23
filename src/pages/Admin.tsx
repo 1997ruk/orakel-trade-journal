@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Brand from '@/components/Brand';
 import Overview from '@/components/admin/Overview';
@@ -16,6 +16,9 @@ const TAB = 'data-[state=active]:bg-card data-[state=active]:text-gold';
 /** Managing subscriptions. The database refuses all of it to non-administrators. */
 const Admin = () => {
   const { access, failed, refresh } = useAccess();
+  // The e-mail about a new payment links straight to the payments
+  const [params] = useSearchParams();
+  const firstTab = params.get('tab') === 'payments' ? 'payments' : 'overview';
 
   return (
     <div className="min-h-screen bg-background">
@@ -39,7 +42,7 @@ const Admin = () => {
           <p className="py-16 text-center text-muted-foreground">Cet espace est réservé à l'administrateur.</p>
         )}
         {access?.is_admin && (
-          <Tabs defaultValue="overview" className="space-y-6">
+          <Tabs defaultValue={firstTab} className="space-y-6">
             <TabsList className="h-auto flex-wrap justify-start bg-secondary border border-border">
               <TabsTrigger value="overview" className={TAB}>Vue d'ensemble</TabsTrigger>
               <TabsTrigger value="subscribers" className={TAB}>Abonnés</TabsTrigger>

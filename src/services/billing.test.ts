@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { billingError, canUse, fetchAccess, formatPrice, readCachedAccess, subscriberState, type Access } from './billing';
+import { billingError, canUse, fetchAccess, formatPrice, readCachedAccess, submitPayment, subscriberState, type Access } from './billing';
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
+const { rpc, invoke } = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, functions: { invoke } } }));
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const access = (changes: Partial<Access> = {}): Access => ({
@@ -54,6 +54,24 @@ it.each([
   ['none', { is_admin: false, expires_at: null as unknown as string }],
 ])('shows a subscriber as %s', (expected, subscriber) => {
   expect(subscriberState(subscriber)).toBe(expected);
+});
+
+describe('reporting a payment', () => {
+  beforeEach(() => { invoke.mockReset().mockResolvedValue({ error: null }); });
+
+  it('tells the administrator, and succeeds even if that fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    rpc.mockResolvedValue({ data: 'id', error: null });
+    invoke.mockResolvedValue({ error: new Error('mail') });
+    await expect(submitPayment('M-Pesa', '0810000000', 'ABC123')).resolves.toBeUndefined();
+    expect(invoke).toHaveBeenCalledExactlyOnceWith('notify-payment');
+  });
+
+  it('tells nobody about a refused report', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'invalid_phone' } });
+    await expect(submitPayment('M-Pesa', '1', 'ABC123')).rejects.toBeTruthy();
+    expect(invoke).not.toHaveBeenCalled();
+  });
 });
 
 it('explains refusals, and prices', () => {

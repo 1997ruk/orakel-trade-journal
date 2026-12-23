@@ -1,1 +1,5 @@
 project_id = "hxwkwnbreriqxidamrix"
+
+# The function checks the caller itself
+[functions.notify-payment]
+verify_jwt = false
