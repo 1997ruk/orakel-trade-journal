@@ -8,6 +8,20 @@
       "when": 1797988905313,
       "tag": "0000_add_trade_time",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797992995865,
+      "tag": "0001_link_weekly_goals_to_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797993001226,
+      "tag": "0002_add_premium_payments_and_access",
+      "breakpoints": true
     }
   ]
 }

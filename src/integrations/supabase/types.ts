@@ -14,6 +14,115 @@ export type Database = {
   }
   public: {
     Tables: {
+      admins: {
+        Row: {
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: []
+      }
+      billing_settings: {
+        Row: {
+          currency: string
+          days: number
+          id: boolean
+          price: number
+          tools: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          currency?: string
+          days?: number
+          id?: boolean
+          price?: number
+          tools?: string[]
+        }
+        Update: {
+          currency?: string
+          days?: number
+          id?: boolean
+          price?: number
+          tools?: string[]
+        }
+        Relationships: []
+      }
+      payment_accounts: {
+        Row: {
+          active: boolean
+          holder: string
+          operator: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          holder: string
+          operator: string
+          phone: string
+        }
+        Update: {
+          active?: boolean
+          holder?: string
+          operator?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          days: number
+          id: string
+          note: string | null
+          operator: string
+          phone: string
+          reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          days: number
+          id?: string
+          note?: string | null
+          operator: string
+          phone: string
+          reference: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          days?: number
+          id?: string
+          note?: string | null
+          operator?: string
+          phone?: string
+          reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -33,6 +142,22 @@ export type Database = {
           email?: string | null
           id?: string
           username?: string | null
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -148,7 +273,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          currency: string
+          days: number
+          email: string
+          id: string
+          note: string
+          operator: string
+          phone: string
+          reference: string
+          reviewed_at: string
+          status: string
+        }[]
+      }
+      review_payment: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      submit_payment: {
+        Args: { p_operator: string; p_phone: string; p_reference: string }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
