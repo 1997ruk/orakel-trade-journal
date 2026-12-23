@@ -12,8 +12,8 @@ const WinrateChart = ({ trades }: WinrateChartProps) => {
     const losses = trades.filter(t => t.resultat === 'Perte').length;
     if (wins === 0 && losses === 0) return [];
     return [
-      { name: 'Gains', value: wins },
-      { name: 'Pertes', value: losses },
+      { name: 'Gains', value: wins, 'aria-label': `Gains : ${wins}` },
+      { name: 'Pertes', value: losses, 'aria-label': `Pertes : ${losses}` },
     ];
   }, [trades]);
 

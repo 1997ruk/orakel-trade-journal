@@ -81,19 +81,20 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={symbol} onValueChange={setSymbol}>
-          <SelectTrigger className="w-[180px] bg-secondary border-border">
+          <SelectTrigger aria-label="Marché affiché" className="w-[180px] bg-secondary border-border">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SYMBOLS.map(s => <SelectItem key={s.tv} value={s.tv}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div className="flex flex-wrap gap-1">
+        <div role="group" aria-label="Unité de temps" className="flex flex-wrap gap-1">
           {INTERVALS.map(i => (
             <Button
               key={i.value}
               size="sm"
               variant={interval === i.value ? 'default' : 'outline'}
+              aria-pressed={interval === i.value}
               onClick={() => setIntervalValue(i.value)}
               className={interval === i.value
                 ? 'gradient-gold text-primary-foreground h-8 px-3'

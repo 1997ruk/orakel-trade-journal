@@ -47,14 +47,14 @@ const DailyReminder = ({ trades, onAddTrade }: DailyReminderProps) => {
         <p className="text-sm font-medium text-foreground">
           📝 N'oubliez pas de remplir votre journal !
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-foreground/80">
           Aucun trade enregistré aujourd'hui ({format(new Date(), 'EEEE d MMMM', { locale: fr })})
         </p>
       </div>
       <Button size="sm" variant="secondary" onClick={onAddTrade}>
         Ajouter
       </Button>
-      <button onClick={dismiss} className="text-muted-foreground hover:text-foreground transition-colors">
+      <button aria-label="Masquer le rappel" onClick={dismiss} className="text-foreground/80 hover:text-foreground transition-colors">
         <X className="w-4 h-4" />
       </button>
     </div>

@@ -31,7 +31,7 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
         <div>
           <span className={cn(
             "text-xs px-2 py-1 rounded-full",
-            trade.direction === 'Buy' ? "bg-profit/20 text-profit" : "bg-loss/20 text-loss"
+            trade.direction === 'Buy' ? "bg-profit/20 text-profit" : "bg-loss/20 text-loss-light"
           )}>
             {trade.direction}
           </span>

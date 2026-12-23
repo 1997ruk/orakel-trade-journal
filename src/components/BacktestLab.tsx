@@ -19,6 +19,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
         active
@@ -83,32 +84,32 @@ const BacktestLab = ({ trades }: Props) => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground">Capital ($)</label>
-              <NumberInput
+              <label htmlFor="backtest-capital" className="text-xs text-muted-foreground">Capital ($)</label>
+              <NumberInput id="backtest-capital"
                 min={0} step="any" value={config.capitalInitial}
                 onValueChange={capitalInitial => setConfig(c => ({ ...c, capitalInitial }))}
                 className="bg-secondary border-border mt-1"
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Risque / trade (%)</label>
-              <NumberInput
+              <label htmlFor="backtest-risk" className="text-xs text-muted-foreground">Risque / trade (%)</label>
+              <NumberInput id="backtest-risk"
                 min={0} max={100} step="any" value={config.risquePct}
                 onValueChange={risquePct => setConfig(c => ({ ...c, risquePct }))}
                 className="bg-secondary border-border mt-1"
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Du</label>
-              <Input
+              <label htmlFor="backtest-from" className="text-xs text-muted-foreground">Du</label>
+              <Input id="backtest-from"
                 type="date" value={config.dateFrom}
                 onChange={e => setConfig(c => ({ ...c, dateFrom: e.target.value }))}
                 className="bg-secondary border-border mt-1"
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Au</label>
-              <Input
+              <label htmlFor="backtest-to" className="text-xs text-muted-foreground">Au</label>
+              <Input id="backtest-to"
                 type="date" value={config.dateTo}
                 onChange={e => setConfig(c => ({ ...c, dateTo: e.target.value }))}
                 className="bg-secondary border-border mt-1"
@@ -118,7 +119,7 @@ const BacktestLab = ({ trades }: Props) => {
 
           <div>
             <p className="text-xs text-muted-foreground mb-2">Actifs</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Actifs" className="flex flex-wrap gap-1.5">
               {ACTIFS.map(a => (
                 <Chip key={a} active={config.actifs.includes(a)} onClick={() => toggle('actifs', a)}>{a}</Chip>
               ))}
@@ -127,7 +128,7 @@ const BacktestLab = ({ trades }: Props) => {
 
           <div>
             <p className="text-xs text-muted-foreground mb-2">Setups</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Setups" className="flex flex-wrap gap-1.5">
               {SETUPS.map(s => (
                 <Chip key={s} active={config.setups.includes(s)} onClick={() => toggle('setups', s)}>{s}</Chip>
               ))}
@@ -136,7 +137,7 @@ const BacktestLab = ({ trades }: Props) => {
 
           <div>
             <p className="text-xs text-muted-foreground mb-2">Direction</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Direction" className="flex flex-wrap gap-1.5">
               {['Buy', 'Sell'].map(d => (
                 <Chip key={d} active={config.directions.includes(d)} onClick={() => toggle('directions', d)}>{d}</Chip>
               ))}
@@ -145,7 +146,7 @@ const BacktestLab = ({ trades }: Props) => {
 
           <div>
             <p className="text-xs text-muted-foreground mb-2">Émotions</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Émotions" className="flex flex-wrap gap-1.5">
               {EMOTIONS.map(e => (
                 <Chip key={e} active={config.emotions.includes(e)} onClick={() => toggle('emotions', e)}>{e}</Chip>
               ))}

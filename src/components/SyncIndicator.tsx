@@ -21,7 +21,7 @@ const config: Record<SyncState, { icon: React.ReactNode; label: string; classNam
   error: {
     icon: <AlertCircle className="w-3.5 h-3.5" />,
     label: 'Erreur sync',
-    className: 'bg-destructive/20 text-destructive',
+    className: 'bg-loss/20 text-loss-light',
   },
 };
 

@@ -56,7 +56,10 @@ export default {
           dark: "hsl(var(--gold-dark))",
         },
         profit: "hsl(var(--green))",
-        loss: "hsl(var(--red))",
+        loss: {
+          DEFAULT: "hsl(var(--red))",
+          light: "hsl(var(--red-light))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

@@ -65,8 +65,10 @@ const Auth = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-border bg-card p-6">
           <div>
-            <Label className="flex items-center gap-2"><Mail className="w-4 h-4" /> Email</Label>
+            <Label htmlFor="auth-email" className="flex items-center gap-2"><Mail className="w-4 h-4" /> Email</Label>
             <Input
+              id="auth-email"
+              autoComplete="email"
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
@@ -78,8 +80,10 @@ const Auth = () => {
 
           {!showReset && (
             <div>
-              <Label className="flex items-center gap-2"><Lock className="w-4 h-4" /> Mot de passe</Label>
+              <Label htmlFor="auth-password" className="flex items-center gap-2"><Lock className="w-4 h-4" /> Mot de passe</Label>
               <Input
+                id="auth-password"
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}

@@ -89,12 +89,12 @@ const Landing = () => {
             <h2 id="signup-title" className="text-xl font-bold">Créer un compte gratuit</h2>
             <form onSubmit={handleSignUp} className="space-y-4">
               <div>
-                <Label className="flex items-center gap-2"><Mail className="w-4 h-4" /> Email</Label>
-                <Input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="trader@exemple.com" required className="bg-secondary border-border mt-1" />
+                <Label htmlFor="signup-email" className="flex items-center gap-2"><Mail className="w-4 h-4" /> Email</Label>
+                <Input id="signup-email" autoComplete="email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="trader@exemple.com" required className="bg-secondary border-border mt-1" />
               </div>
               <div>
-                <Label className="flex items-center gap-2"><Lock className="w-4 h-4" /> Mot de passe</Label>
-                <Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} className="bg-secondary border-border mt-1" />
+                <Label htmlFor="signup-password" className="flex items-center gap-2"><Lock className="w-4 h-4" /> Mot de passe</Label>
+                <Input id="signup-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} className="bg-secondary border-border mt-1" />
               </div>
               <Button type="submit" disabled={submitting} className="w-full gradient-gold text-primary-foreground font-semibold">
                 {submitting ? 'Création...' : "S'inscrire gratuitement"}
