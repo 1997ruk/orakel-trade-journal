@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isAuthRetryableFetchError, type AuthError, type User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { forgetCachedAccess } from '@/services/billing';
 import { purgeLocalData } from '@/services/indexedDB';
 import { fullSync } from '@/services/syncService';
 
@@ -117,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const revoked = navigator.onLine && !(await supabase.auth.signOut()).error;
     if (!revoked) forgetStoredSession();
     const unsynced = user ? await purgeLocalData(user.id) : 0;
+    forgetCachedAccess();
     setAccount(null);
     return { unsynced };
   }, [user, setAccount]);
