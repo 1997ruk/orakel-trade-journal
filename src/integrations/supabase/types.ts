@@ -273,6 +273,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      billing_overview: { Args: { p_timezone?: string }; Returns: Json }
+      end_subscription: { Args: { p_user_id: string }; Returns: undefined }
+      extend_subscription: {
+        Args: { p_days: number; p_user_id: string }
+        Returns: string
+      }
       get_my_access: { Args: Record<PropertyKey, never>; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_payments: {
@@ -290,6 +296,18 @@ export type Database = {
           reference: string
           reviewed_at: string
           status: string
+        }[]
+      }
+      list_subscribers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          expires_at: string
+          is_admin: boolean
+          joined_at: string
+          payments: number
+          total: number
+          user_id: string
         }[]
       }
       review_payment: {

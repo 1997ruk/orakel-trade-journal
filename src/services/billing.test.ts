@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { billingError, canUse, fetchAccess, formatPrice, readCachedAccess, type Access } from './billing';
+import { billingError, canUse, fetchAccess, formatPrice, readCachedAccess, subscriberState, type Access } from './billing';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
@@ -44,6 +44,16 @@ describe('access', () => {
     await expect(fetchAccess('alice')).rejects.toBeTruthy();
     expect(canUse(readCachedAccess('alice')!, 'stats')).toBe(false);
   });
+});
+
+it.each([
+  ['admin', { is_admin: true, expires_at: inDays(-3) }],
+  ['active', { is_admin: false, expires_at: inDays(20) }],
+  ['expiring', { is_admin: false, expires_at: inDays(6) }],
+  ['expired', { is_admin: false, expires_at: inDays(-1) }],
+  ['none', { is_admin: false, expires_at: null as unknown as string }],
+])('shows a subscriber as %s', (expected, subscriber) => {
+  expect(subscriberState(subscriber)).toBe(expected);
 });
 
 it('explains refusals, and prices', () => {

@@ -12,6 +12,7 @@ import UpdatePrompt from "./components/UpdatePrompt";
 const Index = lazy(() => import("./pages/Index"));
 const TradesInfo = lazy(() => import("./pages/TradesInfo"));
 const StatsInfo = lazy(() => import("./pages/StatsInfo"));
+const Admin = lazy(() => import("./pages/Admin"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -49,6 +50,7 @@ const App = () => (
             <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/dashboard" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

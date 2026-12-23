@@ -43,5 +43,5 @@ export function useAccess() {
     return failed ? 'unknown' : 'checking';
   };
 
-  return { access, stateOf, refresh };
+  return { access, failed, stateOf, refresh };
 }

@@ -7,6 +7,7 @@ import PerformanceChart from '@/components/PerformanceChart';
 import WinrateChart from '@/components/WinrateChart';
 import TradeForm from '@/components/TradeForm';
 import TradeRow from '@/components/TradeRow';
+import { Link } from 'react-router-dom';
 import { Trade } from '@/types/trade';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, Wallet,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, ShieldCheck,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
 import TradeCalendar from '@/components/TradeCalendar';
@@ -39,7 +40,6 @@ import type { PremiumTool } from '@/services/billing';
 // Loaded when their tab is opened
 const BacktestLab = lazy(() => import('@/components/BacktestLab'));
 const MarketChart = lazy(() => import('@/components/MarketChart'));
-const PaymentsAdmin = lazy(() => import('@/components/PaymentsAdmin'));
 const SubscriptionDialog = lazy(() => import('@/components/SubscriptionDialog'));
 
 const PERIOD_LABELS: Record<Period, string> = {
@@ -136,6 +136,16 @@ const Index = () => {
           <h1 className="min-w-0"><Brand compact /></h1>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
+            {access?.is_admin && (
+              <Button asChild variant="outline" className="relative gap-2 px-3 border-border text-gold hover:text-gold">
+                <Link to="/admin" title="Espace admin" aria-label={access.pending ? `Espace admin, ${access.pending} paiement(s) à vérifier` : 'Espace admin'}>
+                  <ShieldCheck className="w-4 h-4" /> <span className="hidden xl:inline">Admin</span>
+                  {!!access.pending && (
+                    <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold text-primary-foreground">{access.pending}</span>
+                  )}
+                </Link>
+              </Button>
+            )}
             <Button variant="outline" title={pdfLocked ? "Export PDF (Premium)" : "Export PDF"} onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
               {pdfLocked ? <Lock className="w-4 h-4" /> : <FileDown className="w-4 h-4" />} <span className="sr-only lg:not-sr-only">Export PDF</span>
             </Button>
@@ -170,11 +180,6 @@ const Index = () => {
             <TabsTrigger value="market" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
               <CandlestickChart className="hidden sm:block w-4 h-4" /> Marchés
             </TabsTrigger>
-            {access?.is_admin && (
-              <TabsTrigger value="payments" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-                <Wallet className="hidden sm:block w-4 h-4" /> Paiements
-              </TabsTrigger>
-            )}
           </TabsList>
 
           {/* DASHBOARD */}
@@ -363,12 +368,6 @@ const Index = () => {
               <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
             </PremiumGate>
           </TabsContent>
-
-          {access?.is_admin && (
-            <TabsContent value="payments">
-              <Suspense fallback={<TabLoading />}><PaymentsAdmin access={access} onChange={refreshAccess} /></Suspense>
-            </TabsContent>
-          )}
         </Tabs>
       </main>
 
