@@ -1,0 +1,43 @@
+name: Tests
+
+# Every push, on any branch: Lovable commits straight to main, pull requests have their own branch
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Not `npm ci`: it fails when package-lock.json is behind package.json, and Lovable
+      # only keeps bun.lock up to date when it adds a dependency.
+      - name: Install dependencies
+        id: install
+        run: npm install --no-audit --no-fund
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Run tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+
+      # `npm run build` also regenerates the sitemap, which needs Bun
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx vite build
