@@ -82,6 +82,7 @@ export type Database = {
           days: number
           id: string
           note: string | null
+          notified_at: string | null
           operator: string
           phone: string
           reference: string
@@ -98,6 +99,7 @@ export type Database = {
           days: number
           id?: string
           note?: string | null
+          notified_at?: string | null
           operator: string
           phone: string
           reference: string
@@ -113,6 +115,7 @@ export type Database = {
           days?: number
           id?: string
           note?: string | null
+          notified_at?: string | null
           operator?: string
           phone?: string
           reference?: string

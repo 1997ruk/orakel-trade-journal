@@ -112,6 +112,10 @@ export async function fetchMyPayments(userId: string): Promise<Payment[]> {
 export async function submitPayment(operator: string, phone: string, reference: string): Promise<void> {
   const { error } = await supabase.rpc('submit_payment', { p_operator: operator, p_phone: phone, p_reference: reference });
   if (error) throw error;
+  // Not awaited: the payment is recorded, whether or not the administrator gets the e-mail
+  void supabase.functions.invoke('notify-payment').then(({ error: notifyError }) => {
+    if (notifyError) console.error('The administrator was not told by e-mail', notifyError);
+  });
 }
 
 // --- Administration: the database refuses these to everyone else ---
