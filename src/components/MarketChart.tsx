@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CandlestickChart } from 'lucide-react';
+import { CandlestickChart, Maximize2, Minimize2 } from 'lucide-react';
+import { isPhone, useFullscreen } from '@/hooks/useFullscreen';
+import { cn } from '@/lib/utils';
 
 const SYMBOLS: { label: string; tv: string }[] = [
   { label: 'BTC / USD', tv: 'BINANCE:BTCUSDT' },
@@ -26,21 +28,23 @@ const INTERVALS: { label: string; value: string }[] = [
 ];
 
 interface Props {
-  height?: number;
   defaultSymbol?: string;
 }
 
-const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props) => {
+const MarketChart = ({ defaultSymbol = 'BINANCE:BTCUSDT' }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [interval, setIntervalValue] = useState('60');
   const [unavailable, setUnavailable] = useState(false);
+  const { isFullscreen, enter, exit } = useFullscreen();
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     container.innerHTML = '';
     setUnavailable(false);
+    // On a phone, side panels and a second pane would leave little room for the price
+    const compact = isPhone();
 
     const widgetDiv = document.createElement('div');
     widgetDiv.className = 'tradingview-widget-container__widget';
@@ -63,13 +67,13 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
       locale: 'fr',
       backgroundColor: 'rgba(18, 18, 18, 1)',
       gridColor: 'rgba(255, 255, 255, 0.06)',
-      hide_side_toolbar: false,
+      hide_side_toolbar: compact,
       allow_symbol_change: true,
       withdateranges: true,
-      details: true,
+      details: false,
       hotlist: false,
       calendar: false,
-      studies: ['STD;EMA', 'STD;RSI'],
+      studies: compact ? ['STD;EMA'] : ['STD;EMA', 'STD;RSI'],
       support_host: 'https://www.tradingview.com',
     });
     container.appendChild(script);
@@ -78,7 +82,7 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
   }, [symbol, interval]);
 
   return (
-    <div className="space-y-3">
+    <div className={cn('flex flex-col gap-3', isFullscreen && 'fixed inset-0 z-50 gap-2 bg-background p-2 sm:p-3')}>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={symbol} onValueChange={setSymbol}>
           <SelectTrigger aria-label="Marché affiché" className="w-[180px] bg-secondary border-border">
@@ -88,7 +92,7 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
             {SYMBOLS.map(s => <SelectItem key={s.tv} value={s.tv}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
-        <div role="group" aria-label="Unité de temps" className="flex flex-wrap gap-1">
+        <div role="group" aria-label="Unité de temps" className="order-last sm:order-none flex flex-wrap gap-1">
           {INTERVALS.map(i => (
             <Button
               key={i.value}
@@ -104,9 +108,18 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
             </Button>
           ))}
         </div>
-        <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="ml-auto hidden lg:flex items-center gap-2 text-xs text-muted-foreground">
           <CandlestickChart className="w-4 h-4 text-gold" /> Cours en direct — TradingView
         </span>
+        <Button
+          variant="outline"
+          aria-label={isFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+          onClick={isFullscreen ? exit : enter}
+          className="ml-auto lg:ml-0 gap-2 border-border text-muted-foreground hover:text-foreground"
+        >
+          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          {isFullscreen ? <>Quitter <span className="hidden md:inline -ml-1">le plein écran</span></> : 'Plein écran'}
+        </Button>
       </div>
 
       {unavailable && (
@@ -114,12 +127,17 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
           Les cours en direct n'ont pas pu être chargés. Vérifiez votre connexion, puis rouvrez cet onglet.
         </p>
       )}
+      {/* The height is set here because TradingView replaces the one of its own container by
+          100 %. On a phone, it leaves room to scroll the page beside the chart. */}
       <div
-        ref={containerRef}
         hidden={unavailable}
-        className="tradingview-widget-container rounded-lg border border-border overflow-hidden bg-card"
-        style={{ height }}
-      />
+        className={cn(
+          'rounded-lg border border-border overflow-hidden bg-card',
+          isFullscreen ? 'min-h-0 flex-1' : 'h-[70dvh] min-h-[420px] md:h-[calc(100dvh-15rem)] md:min-h-[520px]',
+        )}
+      >
+        <div ref={containerRef} className="tradingview-widget-container h-full w-full" />
+      </div>
     </div>
   );
 };
