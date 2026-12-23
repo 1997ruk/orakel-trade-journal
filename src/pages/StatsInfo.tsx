@@ -43,7 +43,7 @@ const StatsInfo = () => (
         <li>Score de discipline et score de risk management</li>
         <li>Objectifs hebdomadaires : nombre de trades, winrate cible, R cible</li>
       </ul>
-      <div className="flex gap-3 pt-4">
+      <div className="flex flex-wrap gap-3 pt-4">
         <Link to="/"><Button className="gradient-gold text-primary-foreground font-semibold">Commencer gratuitement</Button></Link>
         <Link to="/trades"><Button variant="outline" className="border-border">Voir le journal</Button></Link>
       </div>

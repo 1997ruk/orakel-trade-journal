@@ -22,13 +22,6 @@ if (isPreviewHost || isInIframe) {
   });
 }
 
-// Auto-reload on SW update (production only)
-if (!isPreviewHost && !isInIframe && "serviceWorker" in navigator) {
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    window.location.reload();
-  });
-}
-
 // Older versions cached API responses, which could bring back outdated or signed-out data
 if ("caches" in window) void caches.delete("supabase-api-cache");
 

@@ -98,25 +98,26 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border sticky top-0 z-50 bg-background/80 backdrop-blur-xl">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg gradient-gold flex items-center justify-center">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-lg gradient-gold flex items-center justify-center">
               <BarChart3 className="w-5 h-5 text-primary-foreground" />
             </div>
-            <h1 className="text-xl font-bold">
-              <span className="text-gold">Orakel</span> Trading Journal
+            <h1 className="text-xl font-bold truncate">
+              <span className="text-gold">Orakel</span>
+              <span className="sr-only md:not-sr-only"> Trading Journal</span>
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
-            <Button variant="outline" onClick={() => exportJournalPdf(trades, stats)} className="gap-2 border-border text-muted-foreground hover:text-foreground">
-              <FileDown className="w-4 h-4" /> Export PDF
+            <Button variant="outline" title="Export PDF" onClick={() => exportJournalPdf(trades, stats)} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
+              <FileDown className="w-4 h-4" /> <span className="sr-only lg:not-sr-only">Export PDF</span>
             </Button>
-            <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} className="gradient-gold text-primary-foreground font-semibold gap-2">
-              <Plus className="w-4 h-4" /> Nouveau Trade
+            <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} title="Nouveau Trade" className="gradient-gold text-primary-foreground font-semibold gap-2 px-3 sm:px-4">
+              <Plus className="w-4 h-4" /> <span className="sr-only sm:not-sr-only">Nouveau Trade</span>
             </Button>
-            <span className="text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
-            <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion">
+            <span className="hidden lg:inline text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion" aria-label="Déconnexion">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
@@ -129,20 +130,20 @@ const Index = () => {
         <Tabs defaultValue="dashboard" className="space-y-6">
           <TabsList className="bg-secondary border border-border">
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <BarChart3 className="w-4 h-4" /> Dashboard
+              <BarChart3 className="hidden sm:block w-4 h-4" /> Dashboard
             </TabsTrigger>
             <TabsTrigger value="journal" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <BookOpen className="w-4 h-4" /> Journal
+              <BookOpen className="hidden sm:block w-4 h-4" /> Journal
             </TabsTrigger>
             <TabsTrigger value="stats" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <Activity className="w-4 h-4" /> Statistiques
+              <Activity className="hidden sm:block w-4 h-4" /> Statistiques
             </TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
           <TabsContent value="dashboard" className="space-y-6">
             {/* Period filter */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(Object.keys(PERIOD_LABELS) as Period[]).map(p => (
                 <Button
                   key={p}

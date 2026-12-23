@@ -35,6 +35,9 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
           )}>
             {trade.direction}
           </span>
+          <p className={cn("mt-1.5 text-sm font-semibold md:hidden", isGain ? "text-profit" : "text-loss")}>
+            {formatR(signedR(trade))}
+          </p>
         </div>
         <div className="hidden md:block">
           <p className="text-xs text-muted-foreground">Setup</p>
