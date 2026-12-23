@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { OLD_HOST, SITE_URL } from '@/lib/site';
+import { isOldHost, SITE_URL } from '@/lib/site';
 import { countUnsynced } from '@/services/indexedDB';
 import { fullSync } from '@/services/syncService';
 
@@ -12,7 +12,7 @@ const goToNewSite = () => {
 };
 
 /**
- * On the former address, sends visitors to the new one. Browsers keep the data of each address
+ * On a former address, sends visitors to the new one. Browsers keep the data of each address
  * apart: what was entered here and not sent yet would be left behind, so it is sent first.
  */
 export default function MovedNotice({ host = window.location.hostname }) {
@@ -20,7 +20,7 @@ export default function MovedNotice({ host = window.location.hostname }) {
   const [sending, setSending] = useState(false);
   const [unsent, setUnsent] = useState(0);
   // Links in the e-mails already sent sign the user in here: let them choose their password first
-  const moved = host === OLD_HOST && window.location.pathname !== '/reset-password';
+  const moved = isOldHost(host) && window.location.pathname !== '/reset-password';
 
   useEffect(() => {
     if (moved && !loading && !user) goToNewSite();

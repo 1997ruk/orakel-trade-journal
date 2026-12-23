@@ -4,5 +4,6 @@
  */
 export const SITE_URL = 'https://orakel-journal.pages.dev';
 
-/** The former address, still served by Lovable: it only sends people to the new one. */
-export const OLD_HOST = 'orakel-trade-journal.lovable.app';
+/** The former addresses, at Lovable and Vercel: they only send people to the new one. */
+const OLD_HOSTS = ['orakel-trade-journal.lovable.app', 'orakel-trade-journal.vercel.app'];
+export const isOldHost = (host: string) => OLD_HOSTS.includes(host);
