@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+
+# Whoever holds these can publish updates to the app: never commit them
+signing.properties
+*.jks
+*.keystore

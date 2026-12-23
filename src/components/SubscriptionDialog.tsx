@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  billingError, fetchMyPayments, fetchPaymentAccounts, formatPrice, hasSubscription, submitPayment,
+  billingError, fetchMyPayments, fetchPaymentAccounts, formatPrice, hasSubscription, PAYMENT_STATUS, submitPayment,
   type Access, type Payment, type PaymentAccount,
 } from '@/services/billing';
 import { formatDay } from '@/utils/trades';
@@ -17,12 +17,6 @@ interface SubscriptionDialogProps {
   access: Access;
   onClose: () => void;
 }
-
-export const PAYMENT_STATUS: Record<string, { label: string; className: string }> = {
-  pending: { label: 'En attente de vérification', className: 'text-gold' },
-  approved: { label: 'Validé', className: 'text-profit' },
-  rejected: { label: 'Refusé', className: 'text-loss-light' },
-};
 
 const SubscriptionDialog = ({ userId, access, onClose }: SubscriptionDialogProps) => {
   const { toast } = useToast();

@@ -22,6 +22,8 @@ export interface Access {
   currency: string;
   days: number;
   tools: PremiumTool[];
+  /** Payments waiting for the administrator. Always 0 for the others. */
+  pending?: number;
 }
 
 export type PaymentAccount = Tables<'payment_accounts'>;
@@ -72,6 +74,12 @@ export async function fetchAccess(userId: string): Promise<Access> {
 
 // --- Paying ---
 
+export const PAYMENT_STATUS: Record<string, { label: string; className: string }> = {
+  pending: { label: 'En attente de vérification', className: 'text-gold' },
+  approved: { label: 'Validé', className: 'text-profit' },
+  rejected: { label: 'Refusé', className: 'text-loss-light' },
+};
+
 const ERRORS: Record<string, string> = {
   invalid_phone: 'Le numéro doit contenir entre 9 et 15 chiffres.',
   invalid_reference: 'La référence doit contenir entre 4 et 40 lettres ou chiffres, sans caractère spécial.',
@@ -79,6 +87,7 @@ const ERRORS: Record<string, string> = {
   too_many_pending: 'Vous avez déjà 3 paiements en attente de vérification.',
   unknown_operator: "Cet opérateur n'est plus disponible. Choisissez-en un autre.",
   already_reviewed: 'Ce paiement a déjà été traité.',
+  invalid_days: 'La durée doit être comprise entre 1 et 3660 jours.',
 };
 
 /** What to tell the user when a request fails. */
@@ -115,6 +124,51 @@ export async function listPayments() {
 
 export async function reviewPayment(id: string, approve: boolean, note?: string): Promise<void> {
   const { error } = await supabase.rpc('review_payment', { p_id: id, p_approve: approve, p_note: note });
+  if (error) throw error;
+}
+
+export interface Overview {
+  accounts: number;
+  active: number;
+  expiring: number;
+  pending: number;
+  currency: string;
+  /** The last six months, oldest first. */
+  months: { month: string; amount: number; payments: number }[];
+}
+
+export async function fetchOverview(): Promise<Overview> {
+  const p_timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const { data, error } = await supabase.rpc('billing_overview', { p_timezone });
+  if (error) throw error;
+  return data as unknown as Overview;
+}
+
+export async function listSubscribers() {
+  const { data, error } = await supabase.rpc('list_subscribers');
+  if (error) throw error;
+  return data;
+}
+export type Subscriber = Awaited<ReturnType<typeof listSubscribers>>[number];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export type SubscriberState = 'admin' | 'expiring' | 'active' | 'expired' | 'none';
+
+export function subscriberState(subscriber: Pick<Subscriber, 'is_admin' | 'expires_at'>): SubscriberState {
+  if (subscriber.is_admin) return 'admin';
+  if (!subscriber.expires_at) return 'none';
+  const left = Date.parse(subscriber.expires_at) - Date.now();
+  if (left <= 0) return 'expired';
+  return left <= 7 * DAY_MS ? 'expiring' : 'active';
+}
+
+export async function extendSubscription(userId: string, days: number): Promise<void> {
+  const { error } = await supabase.rpc('extend_subscription', { p_user_id: userId, p_days: days });
+  if (error) throw error;
+}
+
+export async function endSubscription(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('end_subscription', { p_user_id: userId });
   if (error) throw error;
 }
 

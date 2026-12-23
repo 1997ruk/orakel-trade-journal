@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.orakeltradingacademy.journal",
+      "sha256_cert_fingerprints": [
+        "EE:42:EC:DD:AC:DA:66:C1:DC:5F:1E:E4:C8:24:0C:B7:77:78:49:BA:41:69:CD:4F:CD:23:89:29:1A:9A:39:3A"
+      ]
+    }
+  }
+]
