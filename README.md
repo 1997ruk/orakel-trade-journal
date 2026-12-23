@@ -156,7 +156,8 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Hosting
 
-Vercel publishes every push to `main`, if the types and the tests pass: see `vercel.json`.
+Vercel publishes every push to `main`, if the types are right and the build works: see `vercel.json`.
+The tests run on GitHub at the same time and do not hold the publication back.
 The database, the accounts and the server function stay on Lovable Cloud.
 
 ## Development
