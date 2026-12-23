@@ -42,6 +42,9 @@ const TradesInfo = () => (
         Filtrez par date, actif ou setup, retrouvez vos trades en un instant et exportez
         l'ensemble de votre journal en PDF avec les statistiques complètes.
       </p>
+      <p className="text-muted-foreground">
+        L'export PDF peut demander un accès Premium, payable par Mobile Money.
+      </p>
       <div className="flex flex-wrap gap-3 pt-4">
         <Link to="/"><Button className="gradient-gold text-primary-foreground font-semibold">Créer mon journal</Button></Link>
         <Link to="/stats"><Button variant="outline" className="border-border">Voir les statistiques</Button></Link>

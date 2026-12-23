@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Zap, FlaskConical, CandlestickChart,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, Wallet,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
 import TradeCalendar from '@/components/TradeCalendar';
@@ -32,10 +32,15 @@ import DailyReminder from '@/components/DailyReminder';
 import WeeklyGoalsPanel from '@/components/WeeklyGoals';
 import { APP_VERSION } from '@/constants/version';
 import { useToast } from '@/hooks/use-toast';
+import { useAccess } from '@/hooks/useAccess';
+import PremiumGate from '@/components/PremiumGate';
+import type { PremiumTool } from '@/services/billing';
 
 // Loaded when their tab is opened
 const BacktestLab = lazy(() => import('@/components/BacktestLab'));
 const MarketChart = lazy(() => import('@/components/MarketChart'));
+const PaymentsAdmin = lazy(() => import('@/components/PaymentsAdmin'));
+const SubscriptionDialog = lazy(() => import('@/components/SubscriptionDialog'));
 
 const PERIOD_LABELS: Record<Period, string> = {
   all: 'Tout',
@@ -48,7 +53,9 @@ const TabLoading = () => <p className="py-16 text-center text-muted-foreground">
 
 const Index = () => {
   const { trades, stats, loading, addTrade, updateTrade, deleteTrade } = useTrades();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+  const { access, stateOf, refresh: refreshAccess } = useAccess();
+  const [subscribing, setSubscribing] = useState(false);
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editTrade, setEditTrade] = useState<Trade | undefined>();
@@ -74,7 +81,18 @@ const Index = () => {
     setFormOpen(true);
   };
 
+  const gate = (tool: PremiumTool) => ({
+    tool, access, state: stateOf(tool), onSubscribe: () => setSubscribing(true), onRetry: refreshAccess,
+  });
+
+  const pdfLocked = stateOf('pdf') === 'locked';
   const handleExport = async () => {
+    if (pdfLocked) { setSubscribing(true); return; }
+    if (stateOf('pdf') !== 'open') {
+      toast({ title: "Votre accès n'a pas pu être vérifié", description: 'Vérifiez votre connexion, puis réessayez.', variant: 'destructive' });
+      void refreshAccess();
+      return;
+    }
     try {
       const { exportJournalPdf } = await import('@/utils/exportPdf');
       await exportJournalPdf(trades, stats);
@@ -118,8 +136,8 @@ const Index = () => {
           <h1 className="min-w-0"><Brand compact /></h1>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
-            <Button variant="outline" title="Export PDF" onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
-              <FileDown className="w-4 h-4" /> <span className="sr-only lg:not-sr-only">Export PDF</span>
+            <Button variant="outline" title={pdfLocked ? "Export PDF (Premium)" : "Export PDF"} onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
+              {pdfLocked ? <Lock className="w-4 h-4" /> : <FileDown className="w-4 h-4" />} <span className="sr-only lg:not-sr-only">Export PDF</span>
             </Button>
             <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} title="Nouveau Trade" className="gradient-gold text-primary-foreground font-semibold gap-2 px-3 sm:px-4">
               <Plus className="w-4 h-4" /> <span className="sr-only sm:not-sr-only">Nouveau Trade</span>
@@ -152,6 +170,11 @@ const Index = () => {
             <TabsTrigger value="market" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
               <CandlestickChart className="hidden sm:block w-4 h-4" /> Marchés
             </TabsTrigger>
+            {access?.is_admin && (
+              <TabsTrigger value="payments" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
+                <Wallet className="hidden sm:block w-4 h-4" /> Paiements
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* DASHBOARD */}
@@ -256,7 +279,9 @@ const Index = () => {
           </TabsContent>
 
           {/* STATS */}
-          <TabsContent value="stats" className="space-y-6">
+          <TabsContent value="stats">
+            <PremiumGate {...gate('stats')}>
+            <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard title="Total Trades" value={stats.totalTrades} icon={<Activity className="w-5 h-5" />} />
               <StatCard title="Winrate" value={`${stats.winrate.toFixed(1)}%`} icon={<Target className="w-5 h-5" />} trend={stats.winrate >= 50 ? 'up' : 'down'} />
@@ -323,15 +348,27 @@ const Index = () => {
                 </div>
               </div>
             </div>
+            </div>
+            </PremiumGate>
           </TabsContent>
 
           <TabsContent value="backtest">
-            <Suspense fallback={<TabLoading />}><BacktestLab trades={trades} /></Suspense>
+            <PremiumGate {...gate('backtest')}>
+              <Suspense fallback={<TabLoading />}><BacktestLab trades={trades} /></Suspense>
+            </PremiumGate>
           </TabsContent>
 
           <TabsContent value="market">
-            <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
+            <PremiumGate {...gate('market')}>
+              <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
+            </PremiumGate>
           </TabsContent>
+
+          {access?.is_admin && (
+            <TabsContent value="payments">
+              <Suspense fallback={<TabLoading />}><PaymentsAdmin access={access} onChange={refreshAccess} /></Suspense>
+            </TabsContent>
+          )}
         </Tabs>
       </main>
 
@@ -343,6 +380,12 @@ const Index = () => {
         onSubmit={handleSubmit}
         initialData={editTrade}
       />
+
+      {subscribing && user && access && (
+        <Suspense fallback={null}>
+          <SubscriptionDialog userId={user.id} access={access} onClose={() => { setSubscribing(false); void refreshAccess(); }} />
+        </Suspense>
+      )}
 
       <AlertDialog open={!!tradeToDelete} onOpenChange={(open) => { if (!open) setTradeToDelete(undefined); }}>
         <AlertDialogContent className="bg-card border-border">

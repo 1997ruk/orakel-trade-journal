@@ -80,6 +80,10 @@ const Landing = () => {
               <Feature icon={<Shield className="w-4 h-4" />} title="Score de discipline" text="Respect du plan et du risk management." />
               <Feature icon={<WifiOff className="w-4 h-4" />} title="Mode hors ligne" text="Vos trades se synchronisent au retour du réseau." />
             </ul>
+            <p className="text-sm text-muted-foreground">
+              Le journal et le tableau de bord sont gratuits. Certains outils avancés sont réservés à
+              l'accès Premium, payable par Mobile Money.
+            </p>
           </div>
 
           <section aria-labelledby="signup-title" className="rounded-lg border border-border bg-card p-6 space-y-4">

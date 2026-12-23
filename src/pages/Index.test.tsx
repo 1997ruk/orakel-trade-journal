@@ -20,7 +20,9 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'alice' }, sig
 vi.mock('@/hooks/useWeeklyGoals', () => ({
   useWeeklyGoals: () => ({ goals: { trades_target: 5, winrate_target: 60, r_target: 3 }, saveGoals: vi.fn() }),
 }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { storage: { from: () => ({ createSignedUrl }) } } }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { storage: { from: () => ({ createSignedUrl }) }, rpc: async () => ({ data: null, error: { code: 'PGRST202' } }) },
+}));
 
 const gold: Trade = {
   id: 'gold', date: '2026-12-22', actif: 'XAUUSD', setup: 'FVG', direction: 'Sell', prixEntree: 2650.5, stopLoss: 2660,
