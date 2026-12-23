@@ -78,6 +78,18 @@ describe('editing a trade', () => {
   });
 });
 
+describe('trade form', () => {
+  it('gives every field and button a name', () => {
+    render(<Index />);
+    click('Modifier le trade');
+    const controls = screen.getByRole('dialog').querySelectorAll('input:not([aria-hidden]), textarea, button');
+    expect(controls.length).toBeGreaterThan(20);
+    controls.forEach(control => expect(control).toHaveAccessibleName());
+    expect(dialog().getByLabelText('Stop Loss')).toHaveValue(2660);
+    expect(dialog().getByLabelText('Note avant trade')).toHaveValue('Analyse H4');
+  });
+});
+
 describe('adding a trade', () => {
   it('proposes the local day at the time the form is used, not when the app was opened', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50), toFake: ['Date'] });

@@ -73,8 +73,8 @@ export function GainVsPieChart({ trades }: Props) {
     const totalLossR = losses.reduce((s, t) => s - signedR(t), 0);
     if (totalGainR === 0 && totalLossR === 0) return [];
     return [
-      { name: 'Gains', value: Number(totalGainR.toFixed(2)) },
-      { name: 'Pertes', value: Number(totalLossR.toFixed(2)) },
+      { name: 'Gains', value: Number(totalGainR.toFixed(2)), 'aria-label': `Gains : ${totalGainR.toFixed(1)}R` },
+      { name: 'Pertes', value: Number(totalLossR.toFixed(2)), 'aria-label': `Pertes : ${totalLossR.toFixed(1)}R` },
     ];
   }, [trades]);
 

@@ -48,8 +48,8 @@ const ResetPassword = () => {
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-border bg-card p-6">
           <div>
-            <Label className="flex items-center gap-2"><Lock className="w-4 h-4" /> Nouveau mot de passe</Label>
-            <Input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} className="bg-secondary border-border mt-1" />
+            <Label htmlFor="new-password" className="flex items-center gap-2"><Lock className="w-4 h-4" /> Nouveau mot de passe</Label>
+            <Input id="new-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} className="bg-secondary border-border mt-1" />
           </div>
           <Button type="submit" className="w-full gradient-gold text-primary-foreground font-semibold" disabled={loading}>
             {loading ? 'Chargement...' : 'Mettre à jour'}

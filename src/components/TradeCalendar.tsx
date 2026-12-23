@@ -49,13 +49,13 @@ const TradeCalendar = ({ trades }: TradeCalendarProps) => {
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <Button variant="ghost" size="icon" onClick={prev} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="icon" aria-label="Mois précédent" onClick={prev} className="h-7 w-7 text-muted-foreground hover:text-foreground">
           <ChevronLeft className="w-4 h-4" />
         </Button>
         <span className="text-sm font-semibold text-foreground">
           {MONTHS[month]} {year}
         </span>
-        <Button variant="ghost" size="icon" onClick={next} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="icon" aria-label="Mois suivant" onClick={next} className="h-7 w-7 text-muted-foreground hover:text-foreground">
           <ChevronRight className="w-4 h-4" />
         </Button>
       </div>
@@ -83,7 +83,7 @@ const TradeCalendar = ({ trades }: TradeCalendarProps) => {
               textColor = 'text-profit font-semibold';
             } else if (info.net < 0) {
               bg = 'bg-loss/20 border border-loss/40';
-              textColor = 'text-loss font-semibold';
+              textColor = 'text-loss-light font-semibold';
             } else {
               bg = 'bg-muted border border-border';
               textColor = 'text-foreground font-semibold';

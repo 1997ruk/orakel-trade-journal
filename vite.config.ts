@@ -25,8 +25,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}"],
-        // Optional parts of jsPDF that the export does not use
-        globIgnores: ["**/html2canvas*", "**/purify*", "**/index.es-*"],
+        // Optional parts of jsPDF that the export does not use, and the image for social networks
+        globIgnores: ["og-image.png", "**/html2canvas*", "**/purify*", "**/index.es-*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/~oauth/],
         cleanupOutdatedCaches: true,

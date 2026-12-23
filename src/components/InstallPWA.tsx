@@ -58,7 +58,7 @@ export default function InstallPWA() {
             Accédez à votre journal même hors ligne
           </p>
         </div>
-        <button onClick={() => setShowBanner(false)} className="text-muted-foreground hover:text-foreground">
+        <button aria-label="Plus tard" onClick={() => setShowBanner(false)} className="text-muted-foreground hover:text-foreground">
           <X className="h-4 w-4" />
         </button>
       </div>

@@ -164,11 +164,12 @@ const Index = () => {
           {/* DASHBOARD */}
           <TabsContent value="dashboard" className="space-y-6">
             {/* Period filter */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-2">
               {(Object.keys(PERIOD_LABELS) as Period[]).map(p => (
                 <Button
                   key={p}
                   variant={dashboardPeriod === p ? 'default' : 'outline'}
+                  aria-pressed={dashboardPeriod === p}
                   size="sm"
                   onClick={() => setDashboardPeriod(p)}
                   className={dashboardPeriod === p ? 'gradient-gold text-primary-foreground' : 'border-border text-muted-foreground hover:text-foreground'}
@@ -234,17 +235,17 @@ const Index = () => {
             <div className="flex flex-wrap gap-3">
               <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input type="date" value={searchDate} onChange={e => setSearchDate(e.target.value)} className="pl-10 bg-secondary border-border" placeholder="Filtrer par date" />
+                <Input type="date" value={searchDate} onChange={e => setSearchDate(e.target.value)} className="pl-10 bg-secondary border-border" aria-label="Filtrer par date" />
               </div>
               <Select value={filterActif} onValueChange={setFilterActif}>
-                <SelectTrigger className="w-[150px] bg-secondary border-border"><SelectValue placeholder="Actif" /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrer par actif" className="w-[150px] bg-secondary border-border"><SelectValue placeholder="Actif" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les actifs</SelectItem>
                   {ACTIFS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={filterSetup} onValueChange={setFilterSetup}>
-                <SelectTrigger className="w-[150px] bg-secondary border-border"><SelectValue placeholder="Setup" /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrer par setup" className="w-[150px] bg-secondary border-border"><SelectValue placeholder="Setup" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les setups</SelectItem>
                   {SETUPS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}

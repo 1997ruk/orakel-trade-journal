@@ -51,23 +51,23 @@ const WeeklyGoalsPanel = ({ trades }: Props) => {
         </CardTitle>
         <Popover open={editing} onOpenChange={(o) => { setEditing(o); if (o) setDraft(goals); }}>
           <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-foreground">
+            <Button variant="ghost" size="icon" aria-label="Configurer les objectifs" className="h-7 w-7 text-muted-foreground hover:text-foreground">
               <Settings2 className="w-4 h-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-64 space-y-3 bg-card border-border">
+          <PopoverContent aria-label="Configurer les objectifs" className="w-64 space-y-3 bg-card border-border">
             <p className="text-sm font-medium text-foreground">Configurer les objectifs</p>
             <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Nombre de trades</label>
-              <NumberInput min={1} value={draft.trades_target} onValueChange={v => setDraft(d => ({ ...d, trades_target: v }))} className="h-8 bg-secondary border-border" />
+              <label htmlFor="goal-trades" className="text-xs text-muted-foreground">Nombre de trades</label>
+              <NumberInput id="goal-trades" min={1} value={draft.trades_target} onValueChange={v => setDraft(d => ({ ...d, trades_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">Winrate cible (%)</label>
-              <NumberInput min={0} max={100} value={draft.winrate_target} onValueChange={v => setDraft(d => ({ ...d, winrate_target: v }))} className="h-8 bg-secondary border-border" />
+              <label htmlFor="goal-winrate" className="text-xs text-muted-foreground">Winrate cible (%)</label>
+              <NumberInput id="goal-winrate" min={0} max={100} value={draft.winrate_target} onValueChange={v => setDraft(d => ({ ...d, winrate_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <div className="space-y-2">
-              <label className="text-xs text-muted-foreground">R cible</label>
-              <NumberInput step={0.5} value={draft.r_target} onValueChange={v => setDraft(d => ({ ...d, r_target: v }))} className="h-8 bg-secondary border-border" />
+              <label htmlFor="goal-r" className="text-xs text-muted-foreground">R cible</label>
+              <NumberInput id="goal-r" step={0.5} value={draft.r_target} onValueChange={v => setDraft(d => ({ ...d, r_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <Button size="sm" onClick={handleSave} className="w-full gradient-gold text-primary-foreground gap-1">
               <Check className="w-3 h-3" /> Enregistrer
@@ -92,7 +92,7 @@ const GoalRow = ({ label, current, target, pct, unit }: { label: string; current
         {current}{unit} / {target}{unit}
       </span>
     </div>
-    <Progress value={pct} className="h-2" />
+    <Progress aria-label={label} value={pct} className="h-2" />
   </div>
 );
 

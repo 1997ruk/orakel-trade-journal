@@ -103,7 +103,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border">
+      <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border">
         <DialogHeader>
           <DialogTitle className="text-gold text-xl">
             {initialData ? 'Modifier le trade' : 'Nouveau Trade'}
@@ -112,35 +112,35 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Date</Label>
-              <Input type="date" required value={date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-date">Date</Label>
+              <Input id="trade-date" type="date" required value={date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Heure (facultatif)</Label>
-              <Input type="time" value={form.heure} onChange={e => update('heure', e.target.value)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-time">Heure (facultatif)</Label>
+              <Input id="trade-time" type="time" value={form.heure} onChange={e => update('heure', e.target.value)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Actif</Label>
+              <Label htmlFor="trade-asset">Actif</Label>
               <Select value={form.actif} onValueChange={v => update('actif', v)}>
-                <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="trade-asset" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ACTIFS.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Setup</Label>
+              <Label htmlFor="trade-setup">Setup</Label>
               <Select value={form.setup} onValueChange={v => update('setup', v)}>
-                <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="trade-setup" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {SETUPS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Direction</Label>
+              <Label htmlFor="trade-direction">Direction</Label>
               <Select value={form.direction} onValueChange={v => update('direction', v as Direction)}>
-                <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="trade-direction" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Buy">Buy</SelectItem>
                   <SelectItem value="Sell">Sell</SelectItem>
@@ -148,28 +148,28 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
               </Select>
             </div>
             <div>
-              <Label>Prix d'entrée</Label>
-              <NumberInput step="any" value={form.prixEntree} onValueChange={v => update('prixEntree', v)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-entry">Prix d'entrée</Label>
+              <NumberInput id="trade-entry" step="any" value={form.prixEntree} onValueChange={v => update('prixEntree', v)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Stop Loss</Label>
-              <NumberInput step="any" value={form.stopLoss} onValueChange={v => update('stopLoss', v)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-stop">Stop Loss</Label>
+              <NumberInput id="trade-stop" step="any" value={form.stopLoss} onValueChange={v => update('stopLoss', v)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Take Profit</Label>
-              <NumberInput step="any" value={form.takeProfit} onValueChange={v => update('takeProfit', v)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-target">Take Profit</Label>
+              <NumberInput id="trade-target" step="any" value={form.takeProfit} onValueChange={v => update('takeProfit', v)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Risque (%)</Label>
-              <NumberInput step="0.01" value={form.risquePourcentage} onValueChange={v => update('risquePourcentage', v)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-risk">Risque (%)</Label>
+              <NumberInput id="trade-risk" step="0.01" value={form.risquePourcentage} onValueChange={v => update('risquePourcentage', v)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>Taille position</Label>
-              <NumberInput step="0.001" value={form.taillePosition} onValueChange={v => update('taillePosition', v)} className="bg-secondary border-border" />
+              <Label htmlFor="trade-size">Taille position</Label>
+              <NumberInput id="trade-size" step="0.001" value={form.taillePosition} onValueChange={v => update('taillePosition', v)} className="bg-secondary border-border" />
             </div>
             <div>
-              <Label>R Multiple</Label>
-              <NumberInput step="any" value={rMultiple} onValueChange={v => { setRTyped(true); update('rMultiple', v); }} className="bg-secondary border-border" />
+              <Label htmlFor="trade-r">R Multiple</Label>
+              <NumberInput id="trade-r" step="any" value={rMultiple} onValueChange={v => { setRTyped(true); update('rMultiple', v); }} className="bg-secondary border-border" />
               {!rTyped && calculatedR !== null && (
                 <p className="mt-1 text-xs text-muted-foreground">Calculé d'après vos prix</p>
               )}
@@ -180,9 +180,9 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
               )}
             </div>
             <div>
-              <Label>Résultat</Label>
+              <Label htmlFor="trade-result">Résultat</Label>
               <Select value={form.resultat} onValueChange={v => update('resultat', v as Resultat)}>
-                <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="trade-result" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Gain">Gain ✅</SelectItem>
                   <SelectItem value="Perte">Perte ❌</SelectItem>
@@ -190,9 +190,9 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
               </Select>
             </div>
             <div>
-              <Label>Émotion</Label>
+              <Label htmlFor="trade-emotion">Émotion</Label>
               <Select value={form.emotion} onValueChange={v => update('emotion', v as Emotion)}>
-                <SelectTrigger className="bg-secondary border-border"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="trade-emotion" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {EMOTIONS.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
                 </SelectContent>
@@ -201,13 +201,13 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           </div>
 
           <div className="flex items-center gap-3">
-            <Switch checked={form.tradeRespecte} onCheckedChange={v => update('tradeRespecte', v)} />
-            <Label>Trade respecté (plan suivi)</Label>
+            <Switch id="trade-plan" checked={form.tradeRespecte} onCheckedChange={v => update('tradeRespecte', v)} />
+            <Label htmlFor="trade-plan">Trade respecté (plan suivi)</Label>
           </div>
 
           {/* Image upload */}
           <div>
-            <Label>Capture d'écran</Label>
+            <p className="text-sm font-medium leading-none">Capture d'écran</p>
             <div className="mt-1">
               {form.imageUrl ? (
                 <div className="relative inline-block">
@@ -221,12 +221,12 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
                   </button>
                 </div>
               ) : (
-                <label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-dashed border-border hover:border-gold transition-colors">
+                <label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-dashed border-border hover:border-gold focus-within:border-gold focus-within:ring-2 focus-within:ring-ring transition-colors">
                   <ImagePlus className="w-5 h-5 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">
                     {uploading ? 'Upload en cours...' : 'Ajouter une capture'}
                   </span>
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploading} />
+                  <input type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" disabled={uploading} />
                 </label>
               )}
             </div>
@@ -234,12 +234,12 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
 
           {/* Tags */}
           <div>
-            <Label>Tags personnalisés</Label>
+            <Label htmlFor="trade-tag">Tags personnalisés</Label>
             <div className="flex flex-wrap gap-1.5 mt-1 mb-2">
               {form.tags.map((tag, i) => (
                 <Badge key={i} variant="secondary" className="gap-1 text-xs">
                   {tag}
-                  <button type="button" onClick={() => update('tags', form.tags.filter((_, j) => j !== i))} className="hover:text-destructive">
+                  <button type="button" aria-label={`Retirer le tag ${tag}`} onClick={() => update('tags', form.tags.filter((_, j) => j !== i))} className="hover:text-destructive">
                     <X className="w-3 h-3" />
                   </button>
                 </Badge>
@@ -247,6 +247,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
             </div>
             <div className="flex gap-2">
               <Input
+                id="trade-tag"
                 value={tagInput}
                 onChange={e => setTagInput(e.target.value)}
                 onKeyDown={e => {
@@ -265,6 +266,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
                 type="button"
                 variant="outline"
                 size="icon"
+                aria-label="Ajouter le tag"
                 onClick={() => {
                   if (tagInput.trim() && !form.tags.includes(tagInput.trim())) {
                     update('tags', [...form.tags, tagInput.trim()]);
@@ -279,12 +281,12 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           </div>
 
           <div>
-            <Label>Note avant trade</Label>
-            <Textarea value={form.noteAvant} onChange={e => update('noteAvant', e.target.value)} placeholder="Analyse, raison d'entrée..." className="bg-secondary border-border" />
+            <Label htmlFor="trade-note-before">Note avant trade</Label>
+            <Textarea id="trade-note-before" value={form.noteAvant} onChange={e => update('noteAvant', e.target.value)} placeholder="Analyse, raison d'entrée..." className="bg-secondary border-border" />
           </div>
           <div>
-            <Label>Note après trade</Label>
-            <Textarea value={form.noteApres} onChange={e => update('noteApres', e.target.value)} placeholder="Leçons apprises, ce qui a bien/mal fonctionné..." className="bg-secondary border-border" />
+            <Label htmlFor="trade-note-after">Note après trade</Label>
+            <Textarea id="trade-note-after" value={form.noteApres} onChange={e => update('noteApres', e.target.value)} placeholder="Leçons apprises, ce qui a bien/mal fonctionné..." className="bg-secondary border-border" />
           </div>
 
           <div className="flex gap-3 pt-2">
