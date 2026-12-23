@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The drawing of scripts/icon.svg, inside the 66 dp that every launcher shows -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="1.2" android:scaleY="1.2">
+        <path android:fillType="evenOdd" android:pathData="M181 169 223.5 197 256 147 288.5 197 331 169 311 210C290 202 274 199 256 199S222 202 201 210ZM256 160 234 196Q256 193 278 196Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="147" android:endX="0" android:endY="365" android:startColor="#FCC64A" android:endColor="#DF9527" />
+            </aapt:attr>
+        </path>
+        <path android:fillType="evenOdd" android:pathData="M181 343 223.5 315 256 365 288.5 315 331 343 311 302C290 310 274 313 256 313S222 310 201 302ZM256 352 234 316Q256 319 278 316Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="147" android:endX="0" android:endY="365" android:startColor="#FCC64A" android:endColor="#DF9527" />
+            </aapt:attr>
+        </path>
+        <path android:fillType="evenOdd" android:pathData="M137 256C168 235 212 206.5 256 206.5S344 235 375 256C344 277 300 305.5 256 305.5S168 277 137 256ZM153 256C182 274 216 295 256 295S330 274 359 256C330 238 296 217 256 217S182 238 153 256Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="147" android:endX="0" android:endY="365" android:startColor="#FCC64A" android:endColor="#DF9527" />
+            </aapt:attr>
+        </path>
+        <path android:fillType="evenOdd" android:pathData="M256 217a39 39 0 1 0 0 78 39 39 0 1 0 0-78ZM256 224.5a31.5 31.5 0 1 1 0 63 31.5 31.5 0 1 1 0-63Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="147" android:endX="0" android:endY="365" android:startColor="#FCC64A" android:endColor="#DF9527" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
