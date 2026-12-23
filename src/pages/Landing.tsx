@@ -7,6 +7,7 @@ import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SITE_URL } from '@/lib/site';
 import { Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
 
 const Landing = () => {
@@ -35,10 +36,10 @@ const Landing = () => {
       <Helmet>
         <title>Orakel Trading Journal — Journal de trading & statistiques</title>
         <meta name="description" content="Créez votre journal de trading gratuit : enregistrez vos trades, suivez winrate, R-multiple, drawdown et discipline sur un dashboard clair, en ligne et hors ligne." />
-        <link rel="canonical" href="https://orakel-trade-journal.lovable.app/" />
+        <link rel="canonical" href={`${SITE_URL}/`} />
         <meta property="og:title" content="Orakel Trading Journal — Inscription gratuite" />
         <meta property="og:description" content="Inscrivez-vous et accédez au dashboard : trades, statistiques avancées, objectifs hebdomadaires et export PDF." />
-        <meta property="og:url" content="https://orakel-trade-journal.lovable.app/" />
+        <meta property="og:url" content={`${SITE_URL}/`} />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">{JSON.stringify({
           '@context': 'https://schema.org',
@@ -48,7 +49,7 @@ const Landing = () => {
           applicationCategory: 'FinanceApplication',
           operatingSystem: 'Web, Android',
           description: 'Journal de trading professionnel avec statistiques avancées, objectifs hebdomadaires et mode hors ligne.',
-          url: 'https://orakel-trade-journal.lovable.app/',
+          url: `${SITE_URL}/`,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
         })}</script>
       </Helmet>

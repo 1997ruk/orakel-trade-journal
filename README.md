@@ -144,7 +144,7 @@ L’application doit être rapide, simple à utiliser, et orientée analyse de p
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://orakel-trade-journal.lovable.app
+**Live app**: https://orakel-trade-journal.vercel.app
 
 ## Build with Lovable
 
@@ -153,6 +153,12 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Hosting
+
+Vercel publishes every push to `main`, if the types are right and the build works: see `vercel.json`.
+The tests run on GitHub at the same time and do not hold the publication back.
+The database, the accounts and the server function stay on Lovable Cloud.
 
 ## Development
 

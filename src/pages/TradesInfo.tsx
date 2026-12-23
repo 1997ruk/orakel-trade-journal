@@ -2,16 +2,17 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
+import { SITE_URL } from '@/lib/site';
 
 const TradesInfo = () => (
   <div className="min-h-screen bg-background">
     <Helmet>
       <title>Journal de trades — Orakel Trading Journal</title>
       <meta name="description" content="Enregistrez chaque trade : actif, setup, direction, entrée, stop, take profit, R-multiple, émotion, captures d'écran et tags personnalisés." />
-      <link rel="canonical" href="https://orakel-trade-journal.lovable.app/trades" />
+      <link rel="canonical" href={`${SITE_URL}/trades`} />
       <meta property="og:title" content="Journal de trades — Orakel Trading Journal" />
       <meta property="og:description" content="Un journal complet : setups, R-multiple, émotions, captures d'écran, tags et export PDF." />
-      <meta property="og:url" content="https://orakel-trade-journal.lovable.app/trades" />
+      <meta property="og:url" content={`${SITE_URL}/trades`} />
       <meta property="og:type" content="website" />
     </Helmet>
 
