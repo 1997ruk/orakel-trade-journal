@@ -22,6 +22,15 @@ if (isPreviewHost || isInIframe) {
   });
 }
 
+// Pages are loaded on demand: after an update, a file of the previous version may be gone.
+// Load the current version instead, without looping if that does not help.
+window.addEventListener("vite:preloadError", () => {
+  const lastReload = Number(sessionStorage.getItem("orakel:preload-reload"));
+  if (!navigator.onLine || Date.now() - lastReload < 30_000) return;
+  sessionStorage.setItem("orakel:preload-reload", String(Date.now()));
+  window.location.reload();
+});
+
 // Older versions cached API responses, which could bring back outdated or signed-out data
 if ("caches" in window) void caches.delete("supabase-api-cache");
 

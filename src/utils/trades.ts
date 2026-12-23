@@ -15,6 +15,23 @@ export function formatR(r: number, digits = 1): string {
   return `${r > 0 ? '+' : ''}${r.toFixed(digits)}R`;
 }
 
+/**
+ * R given by the prices, for a trade closed at its target or at its stop. Null when a price
+ * is missing, or on the wrong side of the entry.
+ */
+export function plannedR(
+  trade: Pick<Trade, 'direction' | 'prixEntree' | 'stopLoss' | 'takeProfit' | 'resultat'>,
+): number | null {
+  const { prixEntree, stopLoss, takeProfit } = trade;
+  const side = trade.direction === 'Buy' ? 1 : -1;
+  const risk = (prixEntree - stopLoss) * side;
+  if (!prixEntree || !stopLoss || risk <= 0) return null;
+  if (trade.resultat === 'Perte') return -1;
+  const reward = (takeProfit - prixEntree) * side;
+  if (!takeProfit || reward <= 0) return null;
+  return Math.round((reward / risk) * 100) / 100;
+}
+
 // --- Dates ---
 
 // A trade's date is a calendar day (YYYY-MM-DD). `new Date('2026-12-22')` reads it as midnight

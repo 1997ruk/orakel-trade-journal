@@ -36,7 +36,7 @@ const TradesInfo = () => (
       </p>
       <h2 className="text-2xl font-bold pt-4">Ce que vous notez pour chaque trade</h2>
       <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-        <li>Résultat et R-multiple calculé automatiquement</li>
+        <li>Résultat et R-multiple, calculé d'après l'entrée, le stop et l'objectif</li>
         <li>Respect du plan de trading et émotion ressentie</li>
         <li>Notes avant et après l'exécution</li>
         <li>Capture d'écran du graphique</li>

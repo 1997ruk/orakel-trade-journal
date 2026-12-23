@@ -5,7 +5,7 @@ import { WeeklyGoals as Goals, useWeeklyGoals } from '@/hooks/useWeeklyGoals';
 import { startOfWeek, endOfWeek, isWithinInterval } from 'date-fns';
 import { Target, Settings2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/NumberInput';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -59,15 +59,15 @@ const WeeklyGoalsPanel = ({ trades }: Props) => {
             <p className="text-sm font-medium text-foreground">Configurer les objectifs</p>
             <div className="space-y-2">
               <label className="text-xs text-muted-foreground">Nombre de trades</label>
-              <Input type="number" min={1} value={draft.trades_target} onChange={e => setDraft(d => ({ ...d, trades_target: +e.target.value }))} className="h-8 bg-secondary border-border" />
+              <NumberInput min={1} value={draft.trades_target} onValueChange={v => setDraft(d => ({ ...d, trades_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <div className="space-y-2">
               <label className="text-xs text-muted-foreground">Winrate cible (%)</label>
-              <Input type="number" min={0} max={100} value={draft.winrate_target} onChange={e => setDraft(d => ({ ...d, winrate_target: +e.target.value }))} className="h-8 bg-secondary border-border" />
+              <NumberInput min={0} max={100} value={draft.winrate_target} onValueChange={v => setDraft(d => ({ ...d, winrate_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <div className="space-y-2">
               <label className="text-xs text-muted-foreground">R cible</label>
-              <Input type="number" step={0.5} value={draft.r_target} onChange={e => setDraft(d => ({ ...d, r_target: +e.target.value }))} className="h-8 bg-secondary border-border" />
+              <NumberInput step={0.5} value={draft.r_target} onValueChange={v => setDraft(d => ({ ...d, r_target: v }))} className="h-8 bg-secondary border-border" />
             </div>
             <Button size="sm" onClick={handleSave} className="w-full gradient-gold text-primary-foreground gap-1">
               <Check className="w-3 h-3" /> Enregistrer

@@ -34,11 +34,13 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
   const containerRef = useRef<HTMLDivElement>(null);
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [interval, setIntervalValue] = useState('60');
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     container.innerHTML = '';
+    setUnavailable(false);
 
     const widgetDiv = document.createElement('div');
     widgetDiv.className = 'tradingview-widget-container__widget';
@@ -50,6 +52,7 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
     script.type = 'text/javascript';
     script.async = true;
+    script.onerror = () => setUnavailable(true);
     script.innerHTML = JSON.stringify({
       autosize: true,
       symbol,
@@ -105,8 +108,14 @@ const MarketChart = ({ height = 560, defaultSymbol = 'BINANCE:BTCUSDT' }: Props)
         </span>
       </div>
 
+      {unavailable && (
+        <p role="alert" className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
+          Les cours en direct n'ont pas pu être chargés. Vérifiez votre connexion, puis rouvrez cet onglet.
+        </p>
+      )}
       <div
         ref={containerRef}
+        hidden={unavailable}
         className="tradingview-widget-container rounded-lg border border-border overflow-hidden bg-card"
         style={{ height }}
       />

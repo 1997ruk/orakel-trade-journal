@@ -4,7 +4,7 @@ import { computeAdvancedStats } from './advancedStats';
 import { DEFAULT_CONFIG, runBacktest } from './backtest';
 import { computeStats, filterByPeriod } from './computeStats';
 import { journalRows } from './exportPdf';
-import { formatDay, formatR, signedR, sortOldestFirst, todayISO } from './trades';
+import { formatDay, formatR, plannedR, signedR, sortOldestFirst, todayISO } from './trades';
 
 const trade = (id: string, changes: Partial<Trade> = {}): Trade => ({
   id, date: '2026-12-22', actif: 'EURUSD', setup: 'OB', direction: 'Buy', prixEntree: 1, stopLoss: 1, takeProfit: 1,
@@ -32,6 +32,35 @@ describe('result in R', () => {
     expect([2, -1, 0].map(r => formatR(r))).toEqual(['+2.0R', '-1.0R', '0.0R']);
     expect(journalRows([loss('a', { rMultiple: 1, heure: '09:15' })])[0].slice(0, 6))
       .toEqual(['22/12/2026 09:15', 'EURUSD', 'OB', 'Buy', 'Perte', '-1.0R']);
+  });
+});
+
+describe('R given by the prices', () => {
+  const planned = (direction: 'Buy' | 'Sell', prixEntree: number, stopLoss: number, takeProfit: number, resultat: 'Gain' | 'Perte' = 'Gain') =>
+    plannedR({ direction, prixEntree, stopLoss, takeProfit, resultat });
+
+  it('is the reward divided by the risk, or -1 at the stop', () => {
+    expect(planned('Buy', 1.085, 1.08, 1.0975)).toBe(2.5);
+    expect(planned('Sell', 2650, 2660, 2620)).toBe(3);
+    expect(planned('Sell', 2650, 2660, 2620, 'Perte')).toBe(-1);
+    expect(planned('Buy', 100, 90, 0, 'Perte')).toBe(-1);
+  });
+
+  it('is unknown when a price is missing or on the wrong side', () => {
+    expect(planned('Buy', 0, 0, 0)).toBeNull();
+    expect(planned('Buy', 100, 0, 120)).toBeNull();
+    expect(planned('Buy', 100, 90, 0)).toBeNull();
+    expect(planned('Buy', 100, 110, 120)).toBeNull();
+    expect(planned('Buy', 100, 90, 95)).toBeNull();
+    expect(planned('Buy', 100, 100, 120)).toBeNull();
+  });
+});
+
+describe('backtest', () => {
+  it('stays consistent with no capital, or a risk out of range', () => {
+    expect(runBacktest([trade('a')], { ...DEFAULT_CONFIG, capitalInitial: 0 })).toMatchObject({ capitalFinal: 0, roi: 0 });
+    expect(runBacktest([loss('a')], { ...DEFAULT_CONFIG, risquePct: 500 }).capitalFinal).toBe(0);
+    expect(runBacktest([trade('a')], { ...DEFAULT_CONFIG, risquePct: -5 }).capitalFinal).toBe(10000);
   });
 });
 

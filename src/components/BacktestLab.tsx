@@ -4,6 +4,7 @@ import { formatDay } from '@/utils/trades';
 import { runBacktest, DEFAULT_CONFIG, type BacktestConfig } from '@/utils/backtest';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/NumberInput';
 import {
   AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine,
 } from 'recharts';
@@ -61,6 +62,9 @@ const BacktestLab = ({ trades }: Props) => {
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Rejouez les trades de votre journal avec un autre capital, un autre risque ou une sélection de setups.
+      </p>
       <div className="grid lg:grid-cols-4 gap-6">
         {/* Configuration */}
         <div className="rounded-lg border border-border bg-card p-5 space-y-5">
@@ -80,17 +84,17 @@ const BacktestLab = ({ trades }: Props) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs text-muted-foreground">Capital ($)</label>
-              <Input
-                type="number" min={100} step={100} value={config.capitalInitial}
-                onChange={e => setConfig(c => ({ ...c, capitalInitial: Math.max(1, Number(e.target.value) || 0) }))}
+              <NumberInput
+                min={0} step="any" value={config.capitalInitial}
+                onValueChange={capitalInitial => setConfig(c => ({ ...c, capitalInitial }))}
                 className="bg-secondary border-border mt-1"
               />
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Risque / trade (%)</label>
-              <Input
-                type="number" min={0.1} step={0.1} value={config.risquePct}
-                onChange={e => setConfig(c => ({ ...c, risquePct: Math.max(0.1, Number(e.target.value) || 0) }))}
+              <NumberInput
+                min={0} max={100} step="any" value={config.risquePct}
+                onValueChange={risquePct => setConfig(c => ({ ...c, risquePct }))}
                 className="bg-secondary border-border mt-1"
               />
             </div>
@@ -157,7 +161,7 @@ const BacktestLab = ({ trades }: Props) => {
         </div>
 
         {/* Résultats */}
-        <div className="lg:col-span-3 space-y-6">
+        <div className="lg:col-span-3 space-y-6 min-w-0">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Metric label="Capital final" value={fmtMoney(result.capitalFinal)} icon={<Wallet className="w-4 h-4" />} tone={positive ? 'up' : 'down'} />
             <Metric label="Résultat" value={`${positive ? '+' : ''}${fmtMoney(result.pnl)}`} icon={positive ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />} tone={positive ? 'up' : 'down'} />
@@ -178,7 +182,7 @@ const BacktestLab = ({ trades }: Props) => {
           </div>
 
           <div className="rounded-lg border border-border bg-card p-5">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="text-sm font-semibold text-muted-foreground">Courbe de capital simulée</h3>
               <span className="text-xs text-muted-foreground">
                 {result.totalR >= 0 ? '+' : ''}{result.totalR.toFixed(1)}R cumulés · {result.maxWinStreak} gains d'affilée · {result.maxLossStreak} pertes d'affilée
@@ -221,8 +225,8 @@ const BacktestLab = ({ trades }: Props) => {
           {result.totalTrades > 0 && (
             <div className="rounded-lg border border-border bg-card p-5">
               <h3 className="text-sm font-semibold text-muted-foreground mb-4">Détail de la simulation</h3>
-              <div className="max-h-80 overflow-y-auto">
-                <table className="w-full text-sm">
+              <div className="max-h-80 overflow-auto">
+                <table className="w-full min-w-[560px] text-sm">
                   <thead className="sticky top-0 bg-card">
                     <tr className="text-xs text-muted-foreground text-left">
                       <th className="py-2 font-medium">#</th>

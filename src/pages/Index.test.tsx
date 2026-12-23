@@ -33,7 +33,7 @@ const euro: Trade = {
 
 const click = (name: string, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index]);
 const dialog = () => within(screen.getByRole('dialog'));
-const numbers = () => dialog().getAllByRole('spinbutton').map(input => (input as HTMLInputElement).valueAsNumber);
+const numbers = () => dialog().getAllByRole('spinbutton').map(input => (input as HTMLInputElement).value);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -46,7 +46,7 @@ describe('editing a trade', () => {
   it("opens with the trade's values and saves them unchanged", async () => {
     render(<Index />);
     click('Modifier le trade');
-    expect(numbers()).toEqual([2650.5, 2660, 2620, 0.5, 0.3, 3.2]);
+    expect(numbers()).toEqual(['2650.5', '2660', '2620', '0.5', '0.3', '3.2']);
     await waitFor(() => expect(dialog().getByRole('img')).toHaveAttribute('src', 'https://signed/1.png'));
 
     fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
@@ -62,7 +62,7 @@ describe('editing a trade', () => {
     fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
 
     click('Nouveau Trade');
-    expect(numbers()).toEqual([0, 0, 0, 1, 0.01, 0]);
+    expect(numbers()).toEqual(['', '', '', '1', '0.01', '']);
     fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
     expect(addTrade).toHaveBeenCalledTimes(1);
     expect(updateTrade).not.toHaveBeenCalled();
@@ -91,6 +91,44 @@ describe('adding a trade', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('R multiple', () => {
+  const [ENTRY, STOP, TARGET, , , R] = [0, 1, 2, 3, 4, 5];
+  const type = (index: number, value: string) =>
+    fireEvent.change(dialog().getAllByRole('spinbutton')[index], { target: { value } });
+  const save = () => fireEvent.click(dialog().getByRole('button', { name: /Ajouter le trade|Modifier/ }));
+
+  it('is calculated from the prices of a new trade', () => {
+    render(<Index />);
+    click('Nouveau Trade');
+    type(ENTRY, '1.085');
+    type(STOP, '1.08');
+    type(TARGET, '1.0975');
+    expect(numbers()[R]).toBe('2.5');
+    save();
+    expect(addTrade).toHaveBeenCalledWith(expect.objectContaining({ rMultiple: 2.5 }));
+  });
+
+  it('keeps what was typed, and offers the calculation', () => {
+    render(<Index />);
+    click('Nouveau Trade');
+    type(R, '1.2');
+    type(ENTRY, '100');
+    type(STOP, '90');
+    type(TARGET, '130');
+    expect(numbers()[R]).toBe('1.2');
+    fireEvent.click(dialog().getByRole('button', { name: 'Utiliser le calcul : +3.00R' }));
+    expect(numbers()[R]).toBe('3');
+  });
+
+  it('is not recalculated when a saved trade is edited', () => {
+    render(<Index />);
+    click('Modifier le trade');
+    type(TARGET, '2600');
+    save();
+    expect(updateTrade).toHaveBeenCalledWith('gold', expect.objectContaining({ takeProfit: 2600, rMultiple: 3.2 }));
   });
 });
 

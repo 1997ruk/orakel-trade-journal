@@ -3,12 +3,13 @@ import { Trade, Direction, Resultat, Emotion, SETUPS, ACTIFS, EMOTIONS } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/NumberInput';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { todayISO } from '@/utils/trades';
+import { formatR, plannedR, signedR, todayISO } from '@/utils/trades';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ImagePlus, X, Plus } from 'lucide-react';
@@ -46,6 +47,12 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
     initialData ? { ...defaultForm, ...initialData, heure: initialData.heure ?? '', tags: initialData.tags || [] } : { ...defaultForm },
   );
   const date = form.date ?? todayISO();
+
+  // R follows the prices until it is typed. A saved trade keeps its own.
+  const [rTyped, setRTyped] = useState(!!initialData);
+  const calculatedR = plannedR(form);
+  const rMultiple = rTyped ? form.rMultiple : calculatedR ?? 0;
+  const otherR = rTyped && calculatedR !== null && calculatedR !== signedR(form) ? calculatedR : null;
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
@@ -64,8 +71,9 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ ...form, date, heure: form.heure || null });
+    onSubmit({ ...form, date, rMultiple, heure: form.heure || null });
     setForm({ ...defaultForm });
+    setRTyped(false);
     setPreviewUrl(null);
     onOpenChange(false);
   };
@@ -141,27 +149,35 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
             </div>
             <div>
               <Label>Prix d'entrée</Label>
-              <Input type="number" step="any" value={form.prixEntree} onChange={e => update('prixEntree', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.prixEntree} onValueChange={v => update('prixEntree', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Stop Loss</Label>
-              <Input type="number" step="any" value={form.stopLoss} onChange={e => update('stopLoss', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.stopLoss} onValueChange={v => update('stopLoss', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Take Profit</Label>
-              <Input type="number" step="any" value={form.takeProfit} onChange={e => update('takeProfit', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.takeProfit} onValueChange={v => update('takeProfit', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Risque (%)</Label>
-              <Input type="number" step="0.1" value={form.risquePourcentage} onChange={e => update('risquePourcentage', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="0.01" value={form.risquePourcentage} onValueChange={v => update('risquePourcentage', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Taille position</Label>
-              <Input type="number" step="0.01" value={form.taillePosition} onChange={e => update('taillePosition', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="0.001" value={form.taillePosition} onValueChange={v => update('taillePosition', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>R Multiple</Label>
-              <Input type="number" step="0.1" value={form.rMultiple} onChange={e => update('rMultiple', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={rMultiple} onValueChange={v => { setRTyped(true); update('rMultiple', v); }} className="bg-secondary border-border" />
+              {!rTyped && calculatedR !== null && (
+                <p className="mt-1 text-xs text-muted-foreground">Calculé d'après vos prix</p>
+              )}
+              {otherR !== null && (
+                <button type="button" onClick={() => setRTyped(false)} className="mt-1 text-xs text-gold hover:underline">
+                  Utiliser le calcul : {formatR(otherR, 2)}
+                </button>
+              )}
             </div>
             <div>
               <Label>Résultat</Label>

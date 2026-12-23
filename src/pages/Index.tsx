@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { useTrades } from '@/hooks/useTrades';
 import { useAuth } from '@/hooks/useAuth';
 import StatCard from '@/components/StatCard';
@@ -18,10 +18,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Clock, CalendarDays, Zap,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
-import { exportJournalPdf } from '@/utils/exportPdf';
 import TradeCalendar from '@/components/TradeCalendar';
 import { computeStats, filterByPeriod, type Period } from '@/utils/computeStats';
 import { formatDay, sortNewestFirst } from '@/utils/trades';
@@ -33,12 +32,18 @@ import WeeklyGoalsPanel from '@/components/WeeklyGoals';
 import { APP_VERSION } from '@/constants/version';
 import { useToast } from '@/hooks/use-toast';
 
+// Loaded when their tab is opened
+const BacktestLab = lazy(() => import('@/components/BacktestLab'));
+const MarketChart = lazy(() => import('@/components/MarketChart'));
+
 const PERIOD_LABELS: Record<Period, string> = {
   all: 'Tout',
   week: 'Semaine',
   month: 'Mois',
   quarter: 'Trimestre',
 };
+
+const TabLoading = () => <p className="py-16 text-center text-muted-foreground">Chargement...</p>;
 
 const Index = () => {
   const { trades, stats, loading, addTrade, updateTrade, deleteTrade } = useTrades();
@@ -66,6 +71,16 @@ const Index = () => {
   const handleEdit = (trade: Trade) => {
     setEditTrade(trade);
     setFormOpen(true);
+  };
+
+  const handleExport = async () => {
+    try {
+      const { exportJournalPdf } = await import('@/utils/exportPdf');
+      exportJournalPdf(trades, stats);
+    } catch (err) {
+      console.error('PDF export failed', err);
+      toast({ title: "L'export PDF a échoué", description: 'Vérifiez votre connexion, puis réessayez.', variant: 'destructive' });
+    }
   };
 
   const handleSignOut = async () => {
@@ -110,7 +125,7 @@ const Index = () => {
           </div>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
-            <Button variant="outline" title="Export PDF" onClick={() => exportJournalPdf(trades, stats)} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
+            <Button variant="outline" title="Export PDF" onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
               <FileDown className="w-4 h-4" /> <span className="sr-only lg:not-sr-only">Export PDF</span>
             </Button>
             <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} title="Nouveau Trade" className="gradient-gold text-primary-foreground font-semibold gap-2 px-3 sm:px-4">
@@ -128,7 +143,7 @@ const Index = () => {
         <DailyReminder trades={trades} onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />
 
         <Tabs defaultValue="dashboard" className="space-y-6">
-          <TabsList className="bg-secondary border border-border">
+          <TabsList className="h-auto flex-wrap justify-start bg-secondary border border-border">
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
               <BarChart3 className="hidden sm:block w-4 h-4" /> Dashboard
             </TabsTrigger>
@@ -137,6 +152,12 @@ const Index = () => {
             </TabsTrigger>
             <TabsTrigger value="stats" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
               <Activity className="hidden sm:block w-4 h-4" /> Statistiques
+            </TabsTrigger>
+            <TabsTrigger value="backtest" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
+              <FlaskConical className="hidden sm:block w-4 h-4" /> Backtest
+            </TabsTrigger>
+            <TabsTrigger value="market" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
+              <CandlestickChart className="hidden sm:block w-4 h-4" /> Marchés
             </TabsTrigger>
           </TabsList>
 
@@ -308,6 +329,14 @@ const Index = () => {
                 </div>
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="backtest">
+            <Suspense fallback={<TabLoading />}><BacktestLab trades={trades} /></Suspense>
+          </TabsContent>
+
+          <TabsContent value="market">
+            <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
           </TabsContent>
         </Tabs>
       </main>

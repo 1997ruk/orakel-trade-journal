@@ -25,6 +25,8 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}"],
+        // Optional parts of jsPDF that the export does not use
+        globIgnores: ["**/html2canvas*", "**/purify*", "**/index.es-*"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/~oauth/],
         cleanupOutdatedCaches: true,
@@ -52,7 +54,7 @@ export default defineConfig(({ mode }) => ({
         ],
         offlineGoogleAnalytics: false,
       },
-      includeAssets: ["favicon.ico", "pwa-192x192.png", "pwa-512x512.png", "offline.html"],
+      includeAssets: ["favicon.ico", "pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
         name: "Orakel Trading Journal",
         short_name: "Orakel",
@@ -88,6 +90,6 @@ export default defineConfig(({ mode }) => ({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-    dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@tanstack/react-query", "@tanstack/query-core"],
+    dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },
 }));
