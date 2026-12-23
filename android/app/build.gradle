@@ -3,7 +3,7 @@ plugins {
 }
 
 // The app shows this site: a new version of the site needs no new APK.
-def siteHost = 'orakel-journal.pages.dev'
+def siteHost = 'orakel-trade-journal.vercel.app'
 
 def signing = new Properties()
 def signingFile = rootProject.file('signing.properties')

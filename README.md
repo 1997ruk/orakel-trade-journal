@@ -144,7 +144,7 @@ L’application doit être rapide, simple à utiliser, et orientée analyse de p
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://orakel-journal.pages.dev
+**Live app**: https://orakel-trade-journal.vercel.app
 
 ## Build with Lovable
 
@@ -156,12 +156,7 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 ## Hosting
 
-Cloudflare Pages publishes every push to `main`, if the types and the tests pass. Its settings:
-
-- Build command: `npm install --no-audit --no-fund && npm run typecheck && npm test && npx vite build`
-- Output directory: `dist`
-- Environment variable: `SKIP_DEPENDENCY_INSTALL` = `1` (`bun.lock` points to Lovable's own package server)
-
+Vercel publishes every push to `main`, if the types and the tests pass: see `vercel.json`.
 The database, the accounts and the server function stay on Lovable Cloud.
 
 ## Development

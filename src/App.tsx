@@ -8,7 +8,7 @@ import Auth from "./pages/Auth";
 import InstallPWA from "./components/InstallPWA";
 import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
-import { isOldHost } from "./lib/site";
+import { OLD_HOST } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
 const Index = lazy(() => import("./pages/Index"));
@@ -59,7 +59,7 @@ const App = () => (
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
-    {!isOldHost(window.location.hostname) && <InstallPWA />}
+    {window.location.hostname !== OLD_HOST && <InstallPWA />}
     <UpdatePrompt />
   </TooltipProvider>
 );
