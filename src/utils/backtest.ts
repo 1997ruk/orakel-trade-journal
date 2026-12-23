@@ -1,4 +1,5 @@
 import { Trade } from '@/types/trade';
+import { compareTrades, signedR } from './trades';
 
 export interface BacktestConfig {
   capitalInitial: number;
@@ -75,11 +76,7 @@ export function filterTrades(trades: Trade[], c: BacktestConfig): Trade[] {
     .filter(t => (!c.seulementRespectes || t.tradeRespecte))
     .filter(t => (!c.dateFrom || t.date >= c.dateFrom))
     .filter(t => (!c.dateTo || t.date <= c.dateTo))
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-}
-
-function signedR(t: Trade): number {
-  return t.resultat === 'Gain' ? Math.abs(t.rMultiple) : -Math.abs(t.rMultiple);
+    .sort(compareTrades);
 }
 
 export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestResult {
@@ -108,7 +105,7 @@ export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestRe
     capital += pnl;
     cumulR += r;
 
-    if (r >= 0) { grossWin += r; winStreak++; lossStreak = 0; }
+    if (t.resultat === 'Gain') { grossWin += r; winStreak++; lossStreak = 0; }
     else { grossLoss += Math.abs(r); lossStreak++; winStreak = 0; }
     maxWinStreak = Math.max(maxWinStreak, winStreak);
     maxLossStreak = Math.max(maxLossStreak, lossStreak);

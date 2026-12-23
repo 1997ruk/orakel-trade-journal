@@ -191,12 +191,13 @@ async function fetchAllTrades(userId: string): Promise<LocalTrade[]> {
     const response = await query.order('id').limit(PAGE_SIZE);
     assertOk(response);
     const rows = response.data ?? [];
-    for (const { created_at: _created, updated_at: _updated, ...row } of rows) {
+    for (const { updated_at: _updated, ...row } of rows) {
       trades.push({
         ...row,
         note_avant: row.note_avant ?? '',
         note_apres: row.note_apres ?? '',
         tags: row.tags ?? [],
+        heure: row.heure?.slice(0, 5) ?? null, // the server adds the seconds
         sync_status: 'synced',
       });
     }

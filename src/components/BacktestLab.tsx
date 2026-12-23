@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Trade, SETUPS, ACTIFS, EMOTIONS } from '@/types/trade';
+import { formatDay } from '@/utils/trades';
 import { runBacktest, DEFAULT_CONFIG, type BacktestConfig } from '@/utils/backtest';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -238,7 +239,7 @@ const BacktestLab = ({ trades }: Props) => {
                     {result.rows.map((r, i) => (
                       <tr key={r.id} className="border-t border-border/60">
                         <td className="py-2 text-muted-foreground">{i + 1}</td>
-                        <td className="py-2">{new Date(r.date).toLocaleDateString('fr-FR')}</td>
+                        <td className="py-2">{formatDay(r.date)}</td>
                         <td className="py-2">{r.actif}</td>
                         <td className="py-2 text-muted-foreground">{r.setup}</td>
                         <td className="py-2 text-muted-foreground">{r.direction}</td>

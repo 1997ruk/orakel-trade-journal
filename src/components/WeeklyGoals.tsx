@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Trade } from '@/types/trade';
+import { signedR, tradeDay } from '@/utils/trades';
 import { WeeklyGoals as Goals, useWeeklyGoals } from '@/hooks/useWeeklyGoals';
 import { startOfWeek, endOfWeek, isWithinInterval } from 'date-fns';
 import { Target, Settings2, Check } from 'lucide-react';
@@ -22,23 +23,20 @@ const WeeklyGoalsPanel = ({ trades }: Props) => {
     const now = new Date();
     const ws = startOfWeek(now, { weekStartsOn: 1 });
     const we = endOfWeek(now, { weekStartsOn: 1 });
-    return trades.filter(t => {
-      const d = new Date(t.date);
-      return isWithinInterval(d, { start: ws, end: we });
-    });
+    return trades.filter(t => isWithinInterval(tradeDay(t), { start: ws, end: we }));
   }, [trades]);
 
   const weekStats = useMemo(() => {
     const total = weekTrades.length;
     const wins = weekTrades.filter(t => t.resultat === 'Gain').length;
     const winrate = total > 0 ? (wins / total) * 100 : 0;
-    const totalR = weekTrades.reduce((s, t) => s + t.rMultiple, 0);
+    const totalR = weekTrades.reduce((s, t) => s + signedR(t), 0);
     return { total, winrate, totalR };
   }, [weekTrades]);
 
   const pctTrades = goals.trades_target > 0 ? Math.min(100, (weekStats.total / goals.trades_target) * 100) : 0;
   const pctWinrate = goals.winrate_target > 0 ? Math.min(100, (weekStats.winrate / goals.winrate_target) * 100) : 0;
-  const pctR = goals.r_target > 0 ? Math.min(100, (weekStats.totalR / goals.r_target) * 100) : 0;
+  const pctR = goals.r_target > 0 ? Math.max(0, Math.min(100, (weekStats.totalR / goals.r_target) * 100)) : 0;
 
   const handleSave = () => {
     saveGoals(draft);

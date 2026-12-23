@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { Trade } from '@/types/trade';
+import { formatDay, signedR, sortOldestFirst } from '@/utils/trades';
 
 interface PerformanceChartProps {
   trades: Trade[];
@@ -9,14 +10,13 @@ interface PerformanceChartProps {
 const PerformanceChart = ({ trades }: PerformanceChartProps) => {
   const data = useMemo(() => {
     if (trades.length === 0) return [];
-    const sorted = [...trades].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     let cumulative = 0;
-    return sorted.map((t, i) => {
-      cumulative += t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple);
+    return sortOldestFirst(trades).map((t, i) => {
+      cumulative += signedR(t);
       return {
         trade: i + 1,
         r: Number(cumulative.toFixed(2)),
-        date: new Date(t.date).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
+        date: formatDay(t.date, 'dd/MM'),
       };
     });
   }, [trades]);

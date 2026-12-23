@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { todayISO } from '@/utils/trades';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ImagePlus, X, Plus } from 'lucide-react';
@@ -20,7 +21,8 @@ interface TradeFormProps {
 }
 
 const defaultForm = {
-  date: new Date().toISOString().split('T')[0],
+  date: null as string | null, // not chosen: today, even if the app has been open since yesterday
+  heure: '',
   actif: 'EURUSD',
   setup: 'OB',
   direction: 'Buy' as Direction,
@@ -40,7 +42,10 @@ const defaultForm = {
 };
 
 const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps) => {
-  const [form, setForm] = useState(initialData ? { ...initialData, tags: initialData.tags || [] } : { ...defaultForm });
+  const [form, setForm] = useState<typeof defaultForm>(
+    initialData ? { ...defaultForm, ...initialData, heure: initialData.heure ?? '', tags: initialData.tags || [] } : { ...defaultForm },
+  );
+  const date = form.date ?? todayISO();
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
@@ -59,7 +64,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(form);
+    onSubmit({ ...form, date, heure: form.heure || null });
     setForm({ ...defaultForm });
     setPreviewUrl(null);
     onOpenChange(false);
@@ -100,7 +105,11 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Date</Label>
-              <Input type="date" value={form.date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
+              <Input type="date" required value={date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
+            </div>
+            <div>
+              <Label>Heure (facultatif)</Label>
+              <Input type="time" value={form.heure} onChange={e => update('heure', e.target.value)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Actif</Label>

@@ -75,6 +75,26 @@ describe('sending local changes', () => {
     server.requests.filter(r => r.method !== 'GET').forEach(r => expect(r.body).not.toHaveProperty('sync_status'));
   });
 
+  it('sends only the fields that changed', async () => {
+    seedServer(trade('a'));
+    await fullSync(ALICE);
+    // Changed on another device since
+    server.trades.set('a', { ...server.trades.get('a')!, note_apres: 'from my phone' });
+    const { sync_status: _, ...form } = trade('a', { r_multiple: 5, heure: null });
+    await edit('a', form);
+    await fullSync(ALICE);
+
+    expect(server.requests.find(r => r.method === 'PATCH')!.body).toEqual({ r_multiple: 5 });
+    expect((await getAllLocalTrades(ALICE))[0]).toMatchObject({ r_multiple: 5, note_apres: 'from my phone' });
+  });
+
+  it('sends nothing when an edit changes nothing', async () => {
+    seedServer(trade('a'));
+    await fullSync(ALICE);
+    await edit('a', trade('a'));
+    expect(await countUnsynced(ALICE)).toBe(0);
+  });
+
   it('is not blocked by an addition whose response was lost', async () => {
     let lost = false;
     server.intercept = ({ method }) => {
@@ -204,6 +224,12 @@ describe('refreshing from the server', () => {
     await fullSync(ALICE);
     expect(await localIds()).toHaveLength(2300);
     expect(getSyncStatus().state).toBe('synced');
+  });
+
+  it('keeps the time of a trade and when it was recorded', async () => {
+    seedServer(trade('a', { heure: '14:30:00', created_at: '2026-12-22T10:00:00.123456+00:00' }));
+    await fullSync(ALICE);
+    expect((await getAllLocalTrades(ALICE))[0]).toMatchObject({ heure: '14:30', created_at: '2026-12-22T10:00:00.123456+00:00' });
   });
 
   it('removes trades deleted on another device', async () => {

@@ -26,6 +26,8 @@ export interface LocalTrade {
   note_apres: string;
   image_url: string | null;
   tags: string[];
+  heure?: string | null;
+  created_at?: string;
   sync_status: SyncStatus;
 }
 
@@ -157,6 +159,14 @@ export function getAllLocalTrades(userId: string): Promise<LocalTrade[]> {
   return withTx([TRADES_STORE], 'readonly', tx => readUserTrades(tx, userId));
 }
 
+/** The fields that really change, so that an edit does not overwrite those edited elsewhere. */
+function changedFields(trade: LocalTrade, data: Partial<LocalTrade>): Partial<LocalTrade> {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  return Object.fromEntries(
+    Object.entries(data).filter(([key, value]) => !same(trade[key as keyof LocalTrade], value)),
+  );
+}
+
 /** Applies a change to the local trade and queues it for the server, as one unit. */
 export function recordLocalChange(op: PendingOperation): Promise<void> {
   return withTx([TRADES_STORE, PENDING_OPS_STORE], 'readwrite', async tx => {
@@ -165,7 +175,12 @@ export function recordLocalChange(op: PendingOperation): Promise<void> {
       trades.put({ ...op.data, sync_status: 'pending' });
     } else if (op.type === 'update') {
       const existing = await req<LocalTrade | undefined>(trades.get(op.trade_id));
-      if (existing) trades.put({ ...existing, ...op.data, id: existing.id, sync_status: 'pending' });
+      if (existing) {
+        const data = changedFields(existing, op.data);
+        if (Object.keys(data).length === 0) return;
+        trades.put({ ...existing, ...data, id: existing.id, sync_status: 'pending' });
+        op = { ...op, data };
+      }
     } else {
       trades.delete(op.trade_id);
     }

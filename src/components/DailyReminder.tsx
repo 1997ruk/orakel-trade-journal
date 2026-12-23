@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Trade } from '@/types/trade';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { todayISO } from '@/utils/trades';
 import { Bell, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -16,7 +17,7 @@ const DailyReminder = ({ trades, onAddTrade }: DailyReminderProps) => {
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
+    const today = todayISO();
     const hasTradesToday = trades.some(t => t.date === today);
     if (hasTradesToday) {
       setDismissed(true);
@@ -31,7 +32,7 @@ const DailyReminder = ({ trades, onAddTrade }: DailyReminderProps) => {
   }, [trades]);
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, format(new Date(), 'yyyy-MM-dd'));
+    localStorage.setItem(DISMISSED_KEY, todayISO());
     setDismissed(true);
   };
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { format } from 'date-fns';
 import type { Trade } from '@/types/trade';
 import Index from './Index';
 
@@ -49,7 +50,7 @@ describe('editing a trade', () => {
     await waitFor(() => expect(dialog().getByRole('img')).toHaveAttribute('src', 'https://signed/1.png'));
 
     fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
-    expect(updateTrade).toHaveBeenCalledWith('gold', gold);
+    expect(updateTrade).toHaveBeenCalledWith('gold', { ...gold, heure: null });
   });
 
   it('shows each trade in turn, then an empty form for a new one', () => {
@@ -74,6 +75,32 @@ describe('editing a trade', () => {
     expect(await dialog().findByText(/Capture enregistrée/)).toBeInTheDocument();
     fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
     expect(updateTrade).toHaveBeenCalledWith('gold', expect.objectContaining({ imageUrl: 'alice/1.png' }));
+  });
+});
+
+describe('adding a trade', () => {
+  it('proposes the local day at the time the form is used, not when the app was opened', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50), toFake: ['Date'] });
+    try {
+      render(<Index />);
+      vi.setSystemTime(new Date(2026, 11, 23, 0, 30));
+      click('Nouveau Trade');
+      expect(dialog().getByDisplayValue('2026-12-23')).toBeInTheDocument();
+      fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
+      expect(addTrade).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-12-23', heure: null }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('weekly goals', () => {
+  it('counts losses as negative, like the rest of the dashboard', () => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    trades.splice(0, trades.length, ...['1', '2'].map(id => ({ ...euro, id, date: today, resultat: 'Perte' as const, rMultiple: 1 })));
+    render(<Index />);
+    expect(screen.getByText('-2.0R')).toBeInTheDocument();
+    expect(screen.getByText('-2R / 3R')).toBeInTheDocument();
   });
 });
 

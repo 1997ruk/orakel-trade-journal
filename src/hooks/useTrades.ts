@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { Trade, TradeStats } from '@/types/trade';
+import { Trade } from '@/types/trade';
+import { computeStats } from '@/utils/computeStats';
 import { getAllLocalTrades, recordLocalChange, type LocalTrade } from '@/services/indexedDB';
 import { startAutoSync, fullSync } from '@/services/syncService';
 
@@ -8,6 +9,8 @@ function toTrade(lt: LocalTrade): Trade {
   return {
     id: lt.id,
     date: lt.date,
+    heure: lt.heure,
+    createdAt: lt.created_at,
     actif: lt.actif,
     setup: lt.setup,
     direction: lt.direction as Trade['direction'],
@@ -63,6 +66,8 @@ export function useTrades() {
       id,
       user_id: user.id,
       date: trade.date,
+      heure: trade.heure || undefined,
+      created_at: new Date().toISOString(),
       actif: trade.actif,
       setup: trade.setup,
       direction: trade.direction,
@@ -103,6 +108,7 @@ export function useTrades() {
 
     const dbUpdates: Partial<LocalTrade> = {};
     if (updates.date !== undefined) dbUpdates.date = updates.date;
+    if (updates.heure !== undefined) dbUpdates.heure = updates.heure || null;
     if (updates.actif !== undefined) dbUpdates.actif = updates.actif;
     if (updates.setup !== undefined) dbUpdates.setup = updates.setup;
     if (updates.direction !== undefined) dbUpdates.direction = updates.direction;
@@ -151,51 +157,7 @@ export function useTrades() {
     fullSync(user.id).then(loadLocal);
   }, [user, loadLocal]);
 
-  const stats = useMemo((): TradeStats => {
-    const total = trades.length;
-    if (total === 0) return {
-      totalTrades: 0, tradesGagnants: 0, tradesPerdants: 0, winrate: 0,
-      profitTotalR: 0, perteTotaleR: 0, profitNetR: 0, moyenneR: 0,
-      setupPlusRentable: '-', setupMoinsRentable: '-', actifPlusRentable: '-', tauxDiscipline: 0,
-    };
-
-    const gagnants = trades.filter(t => t.resultat === 'Gain');
-    const perdants = trades.filter(t => t.resultat === 'Perte');
-    const profitR = gagnants.reduce((s, t) => s + t.rMultiple, 0);
-    const perteR = perdants.reduce((s, t) => s + Math.abs(t.rMultiple), 0);
-    const respectes = trades.filter(t => t.tradeRespecte).length;
-
-    const setupMap = new Map<string, number>();
-    trades.forEach(t => {
-      const curr = setupMap.get(t.setup) || 0;
-      setupMap.set(t.setup, curr + (t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple)));
-    });
-    const setupEntries = [...setupMap.entries()];
-    const bestSetup = setupEntries.sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-    const worstSetup = setupEntries.sort((a, b) => a[1] - b[1])[0]?.[0] || '-';
-
-    const actifMap = new Map<string, number>();
-    trades.forEach(t => {
-      const curr = actifMap.get(t.actif) || 0;
-      actifMap.set(t.actif, curr + (t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple)));
-    });
-    const bestActif = [...actifMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-
-    return {
-      totalTrades: total,
-      tradesGagnants: gagnants.length,
-      tradesPerdants: perdants.length,
-      winrate: (gagnants.length / total) * 100,
-      profitTotalR: profitR,
-      perteTotaleR: perteR,
-      profitNetR: profitR - perteR,
-      moyenneR: (profitR - perteR) / total,
-      setupPlusRentable: bestSetup,
-      setupMoinsRentable: worstSetup,
-      actifPlusRentable: bestActif,
-      tauxDiscipline: (respectes / total) * 100,
-    };
-  }, [trades]);
+  const stats = useMemo(() => computeStats(trades), [trades]);
 
   return { trades, stats, loading, addTrade, updateTrade, deleteTrade };
 }

@@ -4,6 +4,7 @@ import {
   AreaChart, Area, Cell, PieChart, Pie,
 } from 'recharts';
 import { Trade } from '@/types/trade';
+import { signedR } from '@/utils/trades';
 import { computeAdvancedStats } from '@/utils/advancedStats';
 
 const TOOLTIP_STYLE = {
@@ -68,8 +69,8 @@ export function GainVsPieChart({ trades }: Props) {
   const data = useMemo(() => {
     const gains = trades.filter(t => t.resultat === 'Gain');
     const losses = trades.filter(t => t.resultat === 'Perte');
-    const totalGainR = gains.reduce((s, t) => s + t.rMultiple, 0);
-    const totalLossR = losses.reduce((s, t) => s + Math.abs(t.rMultiple), 0);
+    const totalGainR = gains.reduce((s, t) => s + signedR(t), 0);
+    const totalLossR = losses.reduce((s, t) => s - signedR(t), 0);
     if (totalGainR === 0 && totalLossR === 0) return [];
     return [
       { name: 'Gains', value: Number(totalGainR.toFixed(2)) },

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Trash2, Edit, TrendingUp, TrendingDown, CheckCircle, XCircle, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatDay, formatR, signedR } from '@/utils/trades';
 
 interface TradeRowProps {
   trade: Trade;
@@ -25,7 +26,7 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
       <div className="flex-1 grid grid-cols-2 md:grid-cols-6 gap-2 items-center">
         <div>
           <p className="font-semibold text-sm">{trade.actif}</p>
-          <p className="text-xs text-muted-foreground">{new Date(trade.date).toLocaleDateString('fr-FR')}</p>
+          <p className="text-xs text-muted-foreground">{formatDay(trade.date)}{trade.heure && ` ${trade.heure}`}</p>
         </div>
         <div>
           <span className={cn(
@@ -42,7 +43,7 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
         <div className="hidden md:block">
           <p className="text-xs text-muted-foreground">R Multiple</p>
           <p className={cn("text-sm font-semibold", isGain ? "text-profit" : "text-loss")}>
-            {isGain ? '+' : '-'}{Math.abs(trade.rMultiple).toFixed(1)}R
+            {formatR(signedR(trade))}
           </p>
         </div>
         <div className="hidden md:block">

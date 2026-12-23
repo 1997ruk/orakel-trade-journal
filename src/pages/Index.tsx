@@ -24,6 +24,7 @@ import SyncIndicator from '@/components/SyncIndicator';
 import { exportJournalPdf } from '@/utils/exportPdf';
 import TradeCalendar from '@/components/TradeCalendar';
 import { computeStats, filterByPeriod, type Period } from '@/utils/computeStats';
+import { formatDay, sortNewestFirst } from '@/utils/trades';
 import { computeAdvancedStats } from '@/utils/advancedStats';
 import { DrawdownChart, PerformanceBarChart, GainVsPieChart } from '@/components/AdvancedCharts';
 import { SETUPS, ACTIFS } from '@/types/trade';
@@ -52,11 +53,10 @@ const Index = () => {
   const [dashboardPeriod, setDashboardPeriod] = useState<Period>('all');
 
   const filteredTrades = useMemo(() => {
-    return trades
+    return sortNewestFirst(trades)
       .filter(t => filterActif === 'all' || t.actif === filterActif)
       .filter(t => filterSetup === 'all' || t.setup === filterSetup)
-      .filter(t => !searchDate || t.date.includes(searchDate))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .filter(t => !searchDate || t.date.includes(searchDate));
   }, [trades, filterActif, filterSetup, searchDate]);
 
   const periodTrades = useMemo(() => filterByPeriod(trades, dashboardPeriod), [trades, dashboardPeriod]);
@@ -194,7 +194,7 @@ const Index = () => {
                 {periodTrades.length === 0 ? (
                   <p className="text-center text-muted-foreground py-8">Aucun trade sur cette période.</p>
                 ) : (
-                  [...periodTrades].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5).map(t => (
+                  sortNewestFirst(periodTrades).slice(0, 5).map(t => (
                     <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={setTradeToDelete} />
                   ))
                 )}
@@ -249,8 +249,8 @@ const Index = () => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard title="Meilleur Trade" value={`+${advanced.bestTradeR}R`} icon={<Flame className="w-5 h-5" />} trend="up" subtitle={advanced.bestTradeDate !== '-' ? new Date(advanced.bestTradeDate).toLocaleDateString('fr-FR') : ''} />
-              <StatCard title="Pire Trade" value={`${advanced.worstTradeR}R`} icon={<Frown className="w-5 h-5" />} trend="down" subtitle={advanced.worstTradeDate !== '-' ? new Date(advanced.worstTradeDate).toLocaleDateString('fr-FR') : ''} />
+              <StatCard title="Meilleur Trade" value={`${advanced.bestTradeR > 0 ? '+' : ''}${advanced.bestTradeR}R`} icon={<Flame className="w-5 h-5" />} trend="up" subtitle={advanced.bestTradeDate !== '-' ? formatDay(advanced.bestTradeDate) : ''} />
+              <StatCard title="Pire Trade" value={`${advanced.worstTradeR}R`} icon={<Frown className="w-5 h-5" />} trend="down" subtitle={advanced.worstTradeDate !== '-' ? formatDay(advanced.worstTradeDate) : ''} />
               <StatCard title="Gains Consécutifs" value={advanced.maxWinStreak} icon={<Zap className="w-5 h-5" />} trend="up" />
               <StatCard title="Pertes Consécutives" value={advanced.maxLossStreak} icon={<AlertTriangle className="w-5 h-5" />} trend="down" />
             </div>
@@ -325,7 +325,7 @@ const Index = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer ce trade ?</AlertDialogTitle>
             <AlertDialogDescription>
-              {tradeToDelete && `${tradeToDelete.actif} ${tradeToDelete.direction} du ${new Date(tradeToDelete.date).toLocaleDateString('fr-FR')}. `}
+              {tradeToDelete && `${tradeToDelete.actif} ${tradeToDelete.direction} du ${formatDay(tradeToDelete.date)}. `}
               Cette action est définitive.
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -1,4 +1,5 @@
 import { Trade } from '@/types/trade';
+import { signedR, sortOldestFirst, tradeDay } from './trades';
 
 export interface AdvancedStats {
   maxDrawdownR: number;
@@ -13,7 +14,6 @@ export interface AdvancedStats {
   performanceByActif: { name: string; totalR: number; count: number; winrate: number }[];
   performanceByEmotion: { name: string; totalR: number; count: number; winrate: number }[];
   performanceByDay: { name: string; totalR: number; count: number; winrate: number }[];
-  performanceByHour: { name: string; totalR: number; count: number; winrate: number }[];
   avgRiskPercent: number;
   tradesOver2Percent: number;
   riskScore: number;
@@ -26,7 +26,7 @@ function groupPerformance(trades: Trade[], keyFn: (t: Trade) => string) {
   trades.forEach(t => {
     const key = keyFn(t);
     const prev = map.get(key) || { totalR: 0, wins: 0, count: 0 };
-    const r = t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple);
+    const r = signedR(t);
     map.set(key, {
       totalR: prev.totalR + r,
       wins: prev.wins + (t.resultat === 'Gain' ? 1 : 0),
@@ -49,18 +49,18 @@ export function computeAdvancedStats(trades: Trade[]): AdvancedStats {
       maxDrawdownR: 0, drawdownCurve: [], maxWinStreak: 0, maxLossStreak: 0,
       bestTradeR: 0, worstTradeR: 0, bestTradeDate: '-', worstTradeDate: '-',
       performanceBySetup: [], performanceByActif: [], performanceByEmotion: [],
-      performanceByDay: [], performanceByHour: [],
+      performanceByDay: [],
       avgRiskPercent: 0, tradesOver2Percent: 0, riskScore: 0,
     };
   }
 
-  const sorted = [...trades].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  const sorted = sortOldestFirst(trades);
 
   // Equity curve & drawdown
   let peak = 0, cumulative = 0, maxDD = 0;
   const drawdownCurve: { trade: number; drawdown: number }[] = [];
   sorted.forEach((t, i) => {
-    cumulative += t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple);
+    cumulative += signedR(t);
     if (cumulative > peak) peak = cumulative;
     const dd = peak - cumulative;
     if (dd > maxDD) maxDD = dd;
@@ -77,7 +77,7 @@ export function computeAdvancedStats(trades: Trade[]): AdvancedStats {
   });
 
   // Best/worst
-  const rValues = sorted.map(t => t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple));
+  const rValues = sorted.map(signedR);
   const bestIdx = rValues.indexOf(Math.max(...rValues));
   const worstIdx = rValues.indexOf(Math.min(...rValues));
 
@@ -99,8 +99,7 @@ export function computeAdvancedStats(trades: Trade[]): AdvancedStats {
     performanceBySetup: groupPerformance(trades, t => t.setup),
     performanceByActif: groupPerformance(trades, t => t.actif),
     performanceByEmotion: groupPerformance(trades, t => t.emotion),
-    performanceByDay: groupPerformance(trades, t => DAYS_FR[new Date(t.date).getDay()]),
-    performanceByHour: groupPerformance(trades, t => `${new Date(t.date).getHours()}h`),
+    performanceByDay: groupPerformance(trades, t => DAYS_FR[tradeDay(t).getDay()]),
     avgRiskPercent: Number(avgRisk.toFixed(2)),
     tradesOver2Percent: over2,
     riskScore: Number(riskScore.toFixed(0)),
