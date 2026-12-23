@@ -14,111 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      admins: {
-        Row: {
-          user_id: string
-        }
-        Insert: {
-          user_id: string
-        }
-        Update: {
-          user_id?: string
-        }
-        Relationships: []
-      }
-      billing_settings: {
-        Row: {
-          currency: string
-          days: number
-          id: boolean
-          price: number
-          tools: string[]
-        }
-        Insert: {
-          currency?: string
-          days?: number
-          id?: boolean
-          price?: number
-          tools?: string[]
-        }
-        Update: {
-          currency?: string
-          days?: number
-          id?: boolean
-          price?: number
-          tools?: string[]
-        }
-        Relationships: []
-      }
-      payment_accounts: {
-        Row: {
-          active: boolean
-          holder: string
-          operator: string
-          phone: string
-        }
-        Insert: {
-          active?: boolean
-          holder: string
-          operator: string
-          phone: string
-        }
-        Update: {
-          active?: boolean
-          holder?: string
-          operator?: string
-          phone?: string
-        }
-        Relationships: []
-      }
-      payments: {
-        Row: {
-          amount: number
-          created_at: string
-          currency: string
-          days: number
-          id: string
-          note: string | null
-          operator: string
-          phone: string
-          reference: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          user_id: string
-        }
-        Insert: {
-          amount: number
-          created_at?: string
-          currency: string
-          days: number
-          id?: string
-          note?: string | null
-          operator: string
-          phone: string
-          reference: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          currency?: string
-          days?: number
-          id?: string
-          note?: string | null
-          operator?: string
-          phone?: string
-          reference?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           created_at: string
@@ -138,21 +33,6 @@ export type Database = {
           email?: string | null
           id?: string
           username?: string | null
-        }
-        Relationships: []
-      }
-      subscriptions: {
-        Row: {
-          expires_at: string
-          user_id: string
-        }
-        Insert: {
-          expires_at: string
-          user_id: string
-        }
-        Update: {
-          expires_at?: string
-          user_id?: string
         }
         Relationships: []
       }
@@ -268,33 +148,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_my_access: { Args: never; Returns: Json }
-      is_admin: { Args: never; Returns: boolean }
-      list_payments: {
-        Args: never
-        Returns: {
-          amount: number
-          created_at: string
-          currency: string
-          days: number
-          email: string
-          id: string
-          note: string
-          operator: string
-          phone: string
-          reference: string
-          reviewed_at: string
-          status: string
-        }[]
-      }
-      review_payment: {
-        Args: { p_approve: boolean; p_id: string; p_note?: string }
-        Returns: undefined
-      }
-      submit_payment: {
-        Args: { p_operator: string; p_phone: string; p_reference: string }
-        Returns: string
-      }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
