@@ -2,16 +2,17 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
+import { SITE_URL } from '@/lib/site';
 
 const StatsInfo = () => (
   <div className="min-h-screen bg-background">
     <Helmet>
       <title>Statistiques de trading — Orakel Trading Journal</title>
       <meta name="description" content="Winrate, R-multiple moyen, drawdown maximum, séries de gains et pertes, performance par setup, actif, jour et émotion." />
-      <link rel="canonical" href="https://orakel-trade-journal.lovable.app/stats" />
+      <link rel="canonical" href={`${SITE_URL}/stats`} />
       <meta property="og:title" content="Statistiques de trading — Orakel Trading Journal" />
       <meta property="og:description" content="Analysez vos performances : equity curve, drawdown, discipline et risk management." />
-      <meta property="og:url" content="https://orakel-trade-journal.lovable.app/stats" />
+      <meta property="og:url" content={`${SITE_URL}/stats`} />
       <meta property="og:type" content="website" />
     </Helmet>
 

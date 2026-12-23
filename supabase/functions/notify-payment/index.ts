@@ -9,7 +9,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.101.1";
 
 const SENDER = "Orakel Journal <onboarding@resend.dev>";
-const ADMIN_PAGE = "https://orakel-trade-journal.lovable.app/admin?tab=payments";
+const ADMIN_PAGE = "https://orakel-journal.pages.dev/admin?tab=payments";
 
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",

@@ -1,6 +1,6 @@
 # Application Android
 
-Affiche `orakel-trade-journal.lovable.app` en plein écran, dans le Chrome du téléphone (Trusted Web
+Affiche `orakel-journal.pages.dev` en plein écran, dans le Chrome du téléphone (Trusted Web
 Activity). Une nouvelle version du site ne demande pas de nouvel APK : il n'en faut un que pour
 changer le nom, l'icône ou l'adresse.
 

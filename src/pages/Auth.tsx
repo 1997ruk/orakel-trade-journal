@@ -6,6 +6,7 @@ import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SITE_URL } from '@/lib/site';
 import { Mail, Lock, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -49,7 +50,7 @@ const Auth = () => {
       <Helmet>
         <title>Connexion — Orakel Trading Journal</title>
         <meta name="description" content="Connectez-vous à Orakel Trading Journal pour accéder à votre journal de trades, vos statistiques et vos objectifs hebdomadaires." />
-        <link rel="canonical" href="https://orakel-trade-journal.lovable.app/login" />
+        <link rel="canonical" href={`${SITE_URL}/login`} />
       </Helmet>
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">

@@ -3,7 +3,7 @@
 import { writeFileSync } from "fs"
 import { resolve } from "path"
 
-const BASE_URL = "https://orakel-trade-journal.lovable.app"
+const BASE_URL = "https://orakel-journal.pages.dev"
 
 interface SitemapEntry {
   path: string

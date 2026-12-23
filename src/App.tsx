@@ -6,7 +6,9 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import InstallPWA from "./components/InstallPWA";
+import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
+import { OLD_HOST } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
 const Index = lazy(() => import("./pages/Index"));
@@ -40,6 +42,7 @@ const App = () => (
   <TooltipProvider>
     <Toaster />
     <AuthProvider>
+      <MovedNotice />
       <BrowserRouter>
         <Suspense fallback={<PageLoading />}>
           <Routes>
@@ -56,7 +59,7 @@ const App = () => (
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
-    <InstallPWA />
+    {window.location.hostname !== OLD_HOST && <InstallPWA />}
     <UpdatePrompt />
   </TooltipProvider>
 );

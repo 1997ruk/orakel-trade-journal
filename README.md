@@ -144,7 +144,7 @@ L’application doit être rapide, simple à utiliser, et orientée analyse de p
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://orakel-trade-journal.lovable.app
+**Live app**: https://orakel-journal.pages.dev
 
 ## Build with Lovable
 
@@ -153,6 +153,16 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Hosting
+
+Cloudflare Pages publishes every push to `main`, if the types and the tests pass. Its settings:
+
+- Build command: `npm install --no-audit --no-fund && npm run typecheck && npm test && npx vite build`
+- Output directory: `dist`
+- Environment variable: `SKIP_DEPENDENCY_INSTALL` = `1` (`bun.lock` points to Lovable's own package server)
+
+The database, the accounts and the server function stay on Lovable Cloud.
 
 ## Development
 
