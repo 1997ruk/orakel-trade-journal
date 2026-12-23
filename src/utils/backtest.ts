@@ -1,4 +1,5 @@
 import { Trade } from '@/types/trade';
+import { compareTrades, signedR } from './trades';
 
 export interface BacktestConfig {
   capitalInitial: number;
@@ -75,19 +76,16 @@ export function filterTrades(trades: Trade[], c: BacktestConfig): Trade[] {
     .filter(t => (!c.seulementRespectes || t.tradeRespecte))
     .filter(t => (!c.dateFrom || t.date >= c.dateFrom))
     .filter(t => (!c.dateTo || t.date <= c.dateTo))
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-}
-
-function signedR(t: Trade): number {
-  return t.resultat === 'Gain' ? Math.abs(t.rMultiple) : -Math.abs(t.rMultiple);
+    .sort(compareTrades);
 }
 
 export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestResult {
   const selected = filterTrades(trades, config);
-  const risk = config.risquePct / 100;
+  const risk = Math.min(Math.max(config.risquePct, 0), 100) / 100;
+  const capitalInitial = Math.max(config.capitalInitial, 0);
 
-  let capital = config.capitalInitial;
-  let peak = config.capitalInitial;
+  let capital = capitalInitial;
+  let peak = capitalInitial;
   let cumulR = 0;
   let maxDD = 0;
   let winStreak = 0, lossStreak = 0, maxWinStreak = 0, maxLossStreak = 0;
@@ -97,7 +95,7 @@ export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestRe
   const curve: BacktestPoint[] = [{
     index: 0,
     date: selected[0]?.date ?? '',
-    capital: config.capitalInitial,
+    capital: capitalInitial,
     cumulR: 0,
     drawdownPct: 0,
   }];
@@ -108,7 +106,7 @@ export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestRe
     capital += pnl;
     cumulR += r;
 
-    if (r >= 0) { grossWin += r; winStreak++; lossStreak = 0; }
+    if (t.resultat === 'Gain') { grossWin += r; winStreak++; lossStreak = 0; }
     else { grossLoss += Math.abs(r); lossStreak++; winStreak = 0; }
     maxWinStreak = Math.max(maxWinStreak, winStreak);
     maxLossStreak = Math.max(maxLossStreak, lossStreak);
@@ -149,8 +147,8 @@ export function runBacktest(trades: Trade[], config: BacktestConfig): BacktestRe
     expectancyR: total ? cumulR / total : 0,
     profitFactor: grossLoss > 0 ? grossWin / grossLoss : grossWin > 0 ? Infinity : 0,
     capitalFinal: capital,
-    pnl: capital - config.capitalInitial,
-    roi: config.capitalInitial > 0 ? ((capital - config.capitalInitial) / config.capitalInitial) * 100 : 0,
+    pnl: capital - capitalInitial,
+    roi: capitalInitial > 0 ? ((capital - capitalInitial) / capitalInitial) * 100 : 0,
     maxDrawdownPct: maxDD,
     maxWinStreak,
     maxLossStreak,

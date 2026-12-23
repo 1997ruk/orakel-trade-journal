@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Wifi, WifiOff, RefreshCw, Check, AlertCircle } from 'lucide-react';
-import { getSyncState, onSyncStateChange, type SyncState } from '@/services/syncService';
+import { WifiOff, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { getSyncStatus, onSyncStatusChange, type SyncState } from '@/services/syncService';
 
 const config: Record<SyncState, { icon: React.ReactNode; label: string; className: string }> = {
   offline: {
@@ -26,16 +26,24 @@ const config: Record<SyncState, { icon: React.ReactNode; label: string; classNam
 };
 
 export default function SyncIndicator() {
-  const [state, setState] = useState<SyncState>(getSyncState());
+  const [{ state, pending }, setStatus] = useState(getSyncStatus);
 
-  useEffect(() => onSyncStateChange(setState), []);
+  useEffect(() => onSyncStatusChange(setStatus), []);
 
   const c = config[state];
+  // During a sync the count changes with each trade sent: show it once the sync has stopped
+  const waiting = state === 'syncing' ? 0 : pending;
+  const label = waiting > 0 ? `${c.label} · ${waiting} en attente` : c.label;
 
   return (
-    <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${c.className}`}>
+    <div
+      role="status"
+      title={label}
+      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${c.className}`}
+    >
       {c.icon}
-      <span className="hidden sm:inline">{c.label}</span>
+      {waiting > 0 && <span className="sm:hidden" aria-hidden="true">{waiting}</span>}
+      <span className="sr-only sm:not-sr-only">{label}</span>
     </div>
   );
 }

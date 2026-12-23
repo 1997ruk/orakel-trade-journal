@@ -1,6 +1,24 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Trade, TradeStats } from '@/types/trade';
+import { formatDay, formatR, signedR, sortNewestFirst, todayISO } from './trades';
+
+/** One line of the journal table per trade, newest first. */
+export function journalRows(trades: Trade[]): string[][] {
+  return sortNewestFirst(trades).map(t => [
+    [formatDay(t.date), t.heure].filter(Boolean).join(' '),
+    t.actif,
+    t.setup,
+    t.direction,
+    t.resultat,
+    formatR(signedR(t)),
+    `${t.risquePourcentage}%`,
+    t.emotion,
+    t.tradeRespecte ? 'Oui' : 'Non',
+    (t.noteAvant || '-').substring(0, 40),
+    (t.noteApres || '-').substring(0, 40),
+  ]);
+}
 
 export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
   const doc = new jsPDF({ orientation: 'landscape' });
@@ -61,24 +79,10 @@ export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
   doc.setFont('helvetica', 'bold');
   doc.text('Journal des trades', 14, tradesY);
 
-  const sortedTrades = [...trades].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
   autoTable(doc, {
     startY: tradesY + 4,
     head: [['Date', 'Actif', 'Setup', 'Direction', 'Résultat', 'R Multiple', 'Risque %', 'Émotion', 'Discipline', 'Note avant', 'Note après']],
-    body: sortedTrades.map(t => [
-      new Date(t.date).toLocaleDateString('fr-FR'),
-      t.actif,
-      t.setup,
-      t.direction,
-      t.resultat,
-      `${t.resultat === 'Gain' ? '+' : ''}${t.rMultiple.toFixed(1)}R`,
-      `${t.risquePourcentage}%`,
-      t.emotion,
-      t.tradeRespecte ? 'Oui' : 'Non',
-      (t.noteAvant || '-').substring(0, 40),
-      (t.noteApres || '-').substring(0, 40),
-    ]),
+    body: journalRows(trades),
     theme: 'grid',
     headStyles: { fillColor: [...gold] as [number, number, number], textColor: [...dark] as [number, number, number], fontStyle: 'bold', fontSize: 8 },
     bodyStyles: { fontSize: 7.5, textColor: [210, 210, 210] },
@@ -99,5 +103,5 @@ export function exportJournalPdf(trades: Trade[], stats: TradeStats) {
     },
   });
 
-  doc.save(`orakel-journal-${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`orakel-journal-${todayISO()}.pdf`);
 }

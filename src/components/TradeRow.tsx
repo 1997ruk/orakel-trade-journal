@@ -3,11 +3,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Trash2, Edit, TrendingUp, TrendingDown, CheckCircle, XCircle, ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { formatDay, formatR, signedR } from '@/utils/trades';
 
 interface TradeRowProps {
   trade: Trade;
   onEdit: (trade: Trade) => void;
-  onDelete: (id: string) => void;
+  onDelete: (trade: Trade) => void;
 }
 
 const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
@@ -25,7 +26,7 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
       <div className="flex-1 grid grid-cols-2 md:grid-cols-6 gap-2 items-center">
         <div>
           <p className="font-semibold text-sm">{trade.actif}</p>
-          <p className="text-xs text-muted-foreground">{new Date(trade.date).toLocaleDateString('fr-FR')}</p>
+          <p className="text-xs text-muted-foreground">{formatDay(trade.date)}{trade.heure && ` ${trade.heure}`}</p>
         </div>
         <div>
           <span className={cn(
@@ -34,6 +35,9 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
           )}>
             {trade.direction}
           </span>
+          <p className={cn("mt-1.5 text-sm font-semibold md:hidden", isGain ? "text-profit" : "text-loss")}>
+            {formatR(signedR(trade))}
+          </p>
         </div>
         <div className="hidden md:block">
           <p className="text-xs text-muted-foreground">Setup</p>
@@ -42,7 +46,7 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
         <div className="hidden md:block">
           <p className="text-xs text-muted-foreground">R Multiple</p>
           <p className={cn("text-sm font-semibold", isGain ? "text-profit" : "text-loss")}>
-            {isGain ? '+' : '-'}{Math.abs(trade.rMultiple).toFixed(1)}R
+            {formatR(signedR(trade))}
           </p>
         </div>
         <div className="hidden md:block">
@@ -65,10 +69,10 @@ const TradeRow = ({ trade, onEdit, onDelete }: TradeRowProps) => {
       </div>
 
       <div className="flex gap-1">
-        <Button variant="ghost" size="icon" onClick={() => onEdit(trade)} className="h-8 w-8 text-muted-foreground hover:text-gold">
+        <Button variant="ghost" size="icon" aria-label="Modifier le trade" onClick={() => onEdit(trade)} className="h-8 w-8 text-muted-foreground hover:text-gold">
           <Edit className="w-4 h-4" />
         </Button>
-        <Button variant="ghost" size="icon" onClick={() => onDelete(trade.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+        <Button variant="ghost" size="icon" aria-label="Supprimer le trade" onClick={() => onDelete(trade)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
           <Trash2 className="w-4 h-4" />
         </Button>
       </div>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Trade } from '@/types/trade';
+import { signedR } from '@/utils/trades';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -23,13 +24,9 @@ const TradeCalendar = ({ trades }: TradeCalendarProps) => {
     trades.forEach((t) => {
       const key = t.date.slice(0, 10); // YYYY-MM-DD
       const prev = map.get(key) || { gains: 0, losses: 0, net: 0 };
-      if (t.resultat === 'Gain') {
-        prev.gains += 1;
-        prev.net += t.rMultiple;
-      } else {
-        prev.losses += 1;
-        prev.net -= Math.abs(t.rMultiple);
-      }
+      if (t.resultat === 'Gain') prev.gains += 1;
+      else prev.losses += 1;
+      prev.net += signedR(t);
       map.set(key, prev);
     });
     return map;

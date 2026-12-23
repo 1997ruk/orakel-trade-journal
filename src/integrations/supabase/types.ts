@@ -42,6 +42,7 @@ export type Database = {
           date: string
           direction: string
           emotion: string
+          heure: string | null
           id: string
           image_url: string | null
           note_apres: string | null
@@ -65,6 +66,7 @@ export type Database = {
           date: string
           direction: string
           emotion?: string
+          heure?: string | null
           id?: string
           image_url?: string | null
           note_apres?: string | null
@@ -88,6 +90,7 @@ export type Database = {
           date?: string
           direction?: string
           emotion?: string
+          heure?: string | null
           id?: string
           image_url?: string | null
           note_apres?: string | null

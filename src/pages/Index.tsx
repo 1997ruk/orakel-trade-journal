@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo } from 'react';
 import { useTrades } from '@/hooks/useTrades';
 import { useAuth } from '@/hooks/useAuth';
 import StatCard from '@/components/StatCard';
@@ -9,23 +9,32 @@ import TradeRow from '@/components/TradeRow';
 import { Trade } from '@/types/trade';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Clock, CalendarDays, Zap,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
-import { exportJournalPdf } from '@/utils/exportPdf';
 import TradeCalendar from '@/components/TradeCalendar';
 import { computeStats, filterByPeriod, type Period } from '@/utils/computeStats';
+import { formatDay, sortNewestFirst } from '@/utils/trades';
 import { computeAdvancedStats } from '@/utils/advancedStats';
 import { DrawdownChart, PerformanceBarChart, GainVsPieChart } from '@/components/AdvancedCharts';
 import { SETUPS, ACTIFS } from '@/types/trade';
 import DailyReminder from '@/components/DailyReminder';
 import WeeklyGoalsPanel from '@/components/WeeklyGoals';
 import { APP_VERSION } from '@/constants/version';
+import { useToast } from '@/hooks/use-toast';
+
+// Loaded when their tab is opened
+const BacktestLab = lazy(() => import('@/components/BacktestLab'));
+const MarketChart = lazy(() => import('@/components/MarketChart'));
 
 const PERIOD_LABELS: Record<Period, string> = {
   all: 'Tout',
@@ -34,22 +43,25 @@ const PERIOD_LABELS: Record<Period, string> = {
   quarter: 'Trimestre',
 };
 
+const TabLoading = () => <p className="py-16 text-center text-muted-foreground">Chargement...</p>;
+
 const Index = () => {
   const { trades, stats, loading, addTrade, updateTrade, deleteTrade } = useTrades();
   const { signOut } = useAuth();
+  const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editTrade, setEditTrade] = useState<Trade | undefined>();
+  const [tradeToDelete, setTradeToDelete] = useState<Trade | undefined>();
   const [filterActif, setFilterActif] = useState('all');
   const [filterSetup, setFilterSetup] = useState('all');
   const [searchDate, setSearchDate] = useState('');
   const [dashboardPeriod, setDashboardPeriod] = useState<Period>('all');
 
   const filteredTrades = useMemo(() => {
-    return trades
+    return sortNewestFirst(trades)
       .filter(t => filterActif === 'all' || t.actif === filterActif)
       .filter(t => filterSetup === 'all' || t.setup === filterSetup)
-      .filter(t => !searchDate || t.date.includes(searchDate))
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      .filter(t => !searchDate || t.date.includes(searchDate));
   }, [trades, filterActif, filterSetup, searchDate]);
 
   const periodTrades = useMemo(() => filterByPeriod(trades, dashboardPeriod), [trades, dashboardPeriod]);
@@ -59,6 +71,26 @@ const Index = () => {
   const handleEdit = (trade: Trade) => {
     setEditTrade(trade);
     setFormOpen(true);
+  };
+
+  const handleExport = async () => {
+    try {
+      const { exportJournalPdf } = await import('@/utils/exportPdf');
+      exportJournalPdf(trades, stats);
+    } catch (err) {
+      console.error('PDF export failed', err);
+      toast({ title: "L'export PDF a échoué", description: 'Vérifiez votre connexion, puis réessayez.', variant: 'destructive' });
+    }
+  };
+
+  const handleSignOut = async () => {
+    const { unsynced } = await signOut();
+    if (unsynced > 0) {
+      toast({
+        title: `${unsynced} modification${unsynced > 1 ? 's' : ''} non synchronisée${unsynced > 1 ? 's' : ''}`,
+        description: 'Elles restent sur cet appareil et seront envoyées à votre prochaine connexion ici.',
+      });
+    }
   };
 
   const handleSubmit = (data: Omit<Trade, 'id'>) => {
@@ -81,25 +113,26 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border sticky top-0 z-50 bg-background/80 backdrop-blur-xl">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg gradient-gold flex items-center justify-center">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-lg gradient-gold flex items-center justify-center">
               <BarChart3 className="w-5 h-5 text-primary-foreground" />
             </div>
-            <h1 className="text-xl font-bold">
-              <span className="text-gold">Orakel</span> Trading Journal
+            <h1 className="text-xl font-bold truncate">
+              <span className="text-gold">Orakel</span>
+              <span className="sr-only md:not-sr-only"> Trading Journal</span>
             </h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
-            <Button variant="outline" onClick={() => exportJournalPdf(trades, stats)} className="gap-2 border-border text-muted-foreground hover:text-foreground">
-              <FileDown className="w-4 h-4" /> Export PDF
+            <Button variant="outline" title="Export PDF" onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">
+              <FileDown className="w-4 h-4" /> <span className="sr-only lg:not-sr-only">Export PDF</span>
             </Button>
-            <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} className="gradient-gold text-primary-foreground font-semibold gap-2">
-              <Plus className="w-4 h-4" /> Nouveau Trade
+            <Button onClick={() => { setEditTrade(undefined); setFormOpen(true); }} title="Nouveau Trade" className="gradient-gold text-primary-foreground font-semibold gap-2 px-3 sm:px-4">
+              <Plus className="w-4 h-4" /> <span className="sr-only sm:not-sr-only">Nouveau Trade</span>
             </Button>
-            <span className="text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
-            <Button variant="ghost" size="icon" onClick={signOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion">
+            <span className="hidden lg:inline text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion" aria-label="Déconnexion">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
@@ -110,22 +143,28 @@ const Index = () => {
         <DailyReminder trades={trades} onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />
 
         <Tabs defaultValue="dashboard" className="space-y-6">
-          <TabsList className="bg-secondary border border-border">
+          <TabsList className="h-auto flex-wrap justify-start bg-secondary border border-border">
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <BarChart3 className="w-4 h-4" /> Dashboard
+              <BarChart3 className="hidden sm:block w-4 h-4" /> Dashboard
             </TabsTrigger>
             <TabsTrigger value="journal" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <BookOpen className="w-4 h-4" /> Journal
+              <BookOpen className="hidden sm:block w-4 h-4" /> Journal
             </TabsTrigger>
             <TabsTrigger value="stats" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
-              <Activity className="w-4 h-4" /> Statistiques
+              <Activity className="hidden sm:block w-4 h-4" /> Statistiques
+            </TabsTrigger>
+            <TabsTrigger value="backtest" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
+              <FlaskConical className="hidden sm:block w-4 h-4" /> Backtest
+            </TabsTrigger>
+            <TabsTrigger value="market" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
+              <CandlestickChart className="hidden sm:block w-4 h-4" /> Marchés
             </TabsTrigger>
           </TabsList>
 
           {/* DASHBOARD */}
           <TabsContent value="dashboard" className="space-y-6">
             {/* Period filter */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(Object.keys(PERIOD_LABELS) as Period[]).map(p => (
                 <Button
                   key={p}
@@ -177,8 +216,8 @@ const Index = () => {
                 {periodTrades.length === 0 ? (
                   <p className="text-center text-muted-foreground py-8">Aucun trade sur cette période.</p>
                 ) : (
-                  [...periodTrades].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 5).map(t => (
-                    <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={deleteTrade} />
+                  sortNewestFirst(periodTrades).slice(0, 5).map(t => (
+                    <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={setTradeToDelete} />
                   ))
                 )}
               </div>
@@ -218,7 +257,7 @@ const Index = () => {
                   <BookOpen className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
                   <p className="text-muted-foreground">Aucun trade trouvé</p>
                 </div>
-              ) : filteredTrades.map(t => <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={deleteTrade} />)}
+              ) : filteredTrades.map(t => <TradeRow key={t.id} trade={t} onEdit={handleEdit} onDelete={setTradeToDelete} />)}
             </div>
           </TabsContent>
 
@@ -232,8 +271,8 @@ const Index = () => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard title="Meilleur Trade" value={`+${advanced.bestTradeR}R`} icon={<Flame className="w-5 h-5" />} trend="up" subtitle={advanced.bestTradeDate !== '-' ? new Date(advanced.bestTradeDate).toLocaleDateString('fr-FR') : ''} />
-              <StatCard title="Pire Trade" value={`${advanced.worstTradeR}R`} icon={<Frown className="w-5 h-5" />} trend="down" subtitle={advanced.worstTradeDate !== '-' ? new Date(advanced.worstTradeDate).toLocaleDateString('fr-FR') : ''} />
+              <StatCard title="Meilleur Trade" value={`${advanced.bestTradeR > 0 ? '+' : ''}${advanced.bestTradeR}R`} icon={<Flame className="w-5 h-5" />} trend="up" subtitle={advanced.bestTradeDate !== '-' ? formatDay(advanced.bestTradeDate) : ''} />
+              <StatCard title="Pire Trade" value={`${advanced.worstTradeR}R`} icon={<Frown className="w-5 h-5" />} trend="down" subtitle={advanced.worstTradeDate !== '-' ? formatDay(advanced.worstTradeDate) : ''} />
               <StatCard title="Gains Consécutifs" value={advanced.maxWinStreak} icon={<Zap className="w-5 h-5" />} trend="up" />
               <StatCard title="Pertes Consécutives" value={advanced.maxLossStreak} icon={<AlertTriangle className="w-5 h-5" />} trend="down" />
             </div>
@@ -291,15 +330,46 @@ const Index = () => {
               </div>
             </div>
           </TabsContent>
+
+          <TabsContent value="backtest">
+            <Suspense fallback={<TabLoading />}><BacktestLab trades={trades} /></Suspense>
+          </TabsContent>
+
+          <TabsContent value="market">
+            <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
+          </TabsContent>
         </Tabs>
       </main>
 
+      {/* The key gives each edited trade its own form, filled with that trade's values */}
       <TradeForm
+        key={editTrade?.id ?? 'new'}
         open={formOpen}
         onOpenChange={(open) => { setFormOpen(open); if (!open) setEditTrade(undefined); }}
         onSubmit={handleSubmit}
         initialData={editTrade}
       />
+
+      <AlertDialog open={!!tradeToDelete} onOpenChange={(open) => { if (!open) setTradeToDelete(undefined); }}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer ce trade ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tradeToDelete && `${tradeToDelete.actif} ${tradeToDelete.direction} du ${formatDay(tradeToDelete.date)}. `}
+              Cette action est définitive.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-border">Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (tradeToDelete) deleteTrade(tradeToDelete.id); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

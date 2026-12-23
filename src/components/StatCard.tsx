@@ -20,7 +20,7 @@ const StatCard = ({ title, value, icon, trend, subtitle, className }: StatCardPr
         <span className="text-sm text-muted-foreground">{title}</span>
         <span className="text-gold">{icon}</span>
       </div>
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end gap-x-2">
         <span className={cn(
           "text-2xl font-bold",
           trend === 'up' && 'text-profit',

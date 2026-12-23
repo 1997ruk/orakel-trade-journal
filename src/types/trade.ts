@@ -9,6 +9,10 @@ export const EMOTIONS: Emotion[] = ['Confiance', 'Peur', 'Impatience', 'Revenge 
 export interface Trade {
   id: string;
   date: string;
+  /** Time of the trade (HH:mm), if known. */
+  heure?: string | null;
+  /** When the trade was recorded in the journal. */
+  createdAt?: string;
   actif: string;
   setup: string;
   direction: Direction;

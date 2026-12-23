@@ -1,0 +1,158 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { format } from 'date-fns';
+import type { Trade } from '@/types/trade';
+import Index from './Index';
+
+const { addTrade, updateTrade, deleteTrade, trades, createSignedUrl } = vi.hoisted(() => ({
+  addTrade: vi.fn(),
+  updateTrade: vi.fn(),
+  deleteTrade: vi.fn(),
+  createSignedUrl: vi.fn(),
+  trades: [] as Trade[],
+}));
+
+vi.mock('@/hooks/useTrades', async () => {
+  const { computeStats } = await import('@/utils/computeStats');
+  return { useTrades: () => ({ trades, stats: computeStats(trades), loading: false, addTrade, updateTrade, deleteTrade }) };
+});
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'alice' }, signOut: vi.fn() }) }));
+vi.mock('@/hooks/useWeeklyGoals', () => ({
+  useWeeklyGoals: () => ({ goals: { trades_target: 5, winrate_target: 60, r_target: 3 }, saveGoals: vi.fn() }),
+}));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { storage: { from: () => ({ createSignedUrl }) } } }));
+
+const gold: Trade = {
+  id: 'gold', date: '2026-12-22', actif: 'XAUUSD', setup: 'FVG', direction: 'Sell', prixEntree: 2650.5, stopLoss: 2660,
+  takeProfit: 2620, risquePourcentage: 0.5, taillePosition: 0.3, resultat: 'Gain', rMultiple: 3.2, tradeRespecte: false,
+  emotion: 'Peur', noteAvant: 'Analyse H4', noteApres: 'Leçon', imageUrl: 'alice/1.png', tags: ['london'],
+};
+const euro: Trade = {
+  ...gold, id: 'euro', date: '2026-12-21', actif: 'EURUSD', prixEntree: 1.05, rMultiple: 1.5, noteAvant: 'Range', imageUrl: null, tags: [],
+};
+
+const click = (name: string, index = 0) => fireEvent.click(screen.getAllByRole('button', { name })[index]);
+const dialog = () => within(screen.getByRole('dialog'));
+const numbers = () => dialog().getAllByRole('spinbutton').map(input => (input as HTMLInputElement).value);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://signed/1.png' } });
+  trades.splice(0, trades.length, gold, euro);
+});
+afterEach(cleanup);
+
+describe('editing a trade', () => {
+  it("opens with the trade's values and saves them unchanged", async () => {
+    render(<Index />);
+    click('Modifier le trade');
+    expect(numbers()).toEqual(['2650.5', '2660', '2620', '0.5', '0.3', '3.2']);
+    await waitFor(() => expect(dialog().getByRole('img')).toHaveAttribute('src', 'https://signed/1.png'));
+
+    fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
+    expect(updateTrade).toHaveBeenCalledWith('gold', { ...gold, heure: null });
+  });
+
+  it('shows each trade in turn, then an empty form for a new one', () => {
+    render(<Index />);
+    click('Modifier le trade');
+    fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
+    click('Modifier le trade', 1);
+    expect(dialog().getByDisplayValue('Range')).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
+
+    click('Nouveau Trade');
+    expect(numbers()).toEqual(['', '', '', '1', '0.01', '']);
+    fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
+    expect(addTrade).toHaveBeenCalledTimes(1);
+    expect(updateTrade).not.toHaveBeenCalled();
+  });
+
+  it('keeps the screenshot when its preview cannot be loaded', async () => {
+    createSignedUrl.mockResolvedValue({ data: null });
+    render(<Index />);
+    click('Modifier le trade');
+    expect(await dialog().findByText(/Capture enregistrée/)).toBeInTheDocument();
+    fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
+    expect(updateTrade).toHaveBeenCalledWith('gold', expect.objectContaining({ imageUrl: 'alice/1.png' }));
+  });
+});
+
+describe('adding a trade', () => {
+  it('proposes the local day at the time the form is used, not when the app was opened', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50), toFake: ['Date'] });
+    try {
+      render(<Index />);
+      vi.setSystemTime(new Date(2026, 11, 23, 0, 30));
+      click('Nouveau Trade');
+      expect(dialog().getByDisplayValue('2026-12-23')).toBeInTheDocument();
+      fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
+      expect(addTrade).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-12-23', heure: null }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('R multiple', () => {
+  const [ENTRY, STOP, TARGET, , , R] = [0, 1, 2, 3, 4, 5];
+  const type = (index: number, value: string) =>
+    fireEvent.change(dialog().getAllByRole('spinbutton')[index], { target: { value } });
+  const save = () => fireEvent.click(dialog().getByRole('button', { name: /Ajouter le trade|Modifier/ }));
+
+  it('is calculated from the prices of a new trade', () => {
+    render(<Index />);
+    click('Nouveau Trade');
+    type(ENTRY, '1.085');
+    type(STOP, '1.08');
+    type(TARGET, '1.0975');
+    expect(numbers()[R]).toBe('2.5');
+    save();
+    expect(addTrade).toHaveBeenCalledWith(expect.objectContaining({ rMultiple: 2.5 }));
+  });
+
+  it('keeps what was typed, and offers the calculation', () => {
+    render(<Index />);
+    click('Nouveau Trade');
+    type(R, '1.2');
+    type(ENTRY, '100');
+    type(STOP, '90');
+    type(TARGET, '130');
+    expect(numbers()[R]).toBe('1.2');
+    fireEvent.click(dialog().getByRole('button', { name: 'Utiliser le calcul : +3.00R' }));
+    expect(numbers()[R]).toBe('3');
+  });
+
+  it('is not recalculated when a saved trade is edited', () => {
+    render(<Index />);
+    click('Modifier le trade');
+    type(TARGET, '2600');
+    save();
+    expect(updateTrade).toHaveBeenCalledWith('gold', expect.objectContaining({ takeProfit: 2600, rMultiple: 3.2 }));
+  });
+});
+
+describe('weekly goals', () => {
+  it('counts losses as negative, like the rest of the dashboard', () => {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    trades.splice(0, trades.length, ...['1', '2'].map(id => ({ ...euro, id, date: today, resultat: 'Perte' as const, rMultiple: 1 })));
+    render(<Index />);
+    expect(screen.getByText('-2.0R')).toBeInTheDocument();
+    expect(screen.getByText('-2R / 3R')).toBeInTheDocument();
+  });
+});
+
+describe('deleting a trade', () => {
+  it('asks for confirmation first', () => {
+    render(<Index />);
+    click('Supprimer le trade');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('XAUUSD Sell du');
+    click('Annuler');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(deleteTrade).not.toHaveBeenCalled();
+
+    click('Supprimer le trade');
+    click('Supprimer');
+    expect(deleteTrade).toHaveBeenCalledExactlyOnceWith('gold');
+  });
+});

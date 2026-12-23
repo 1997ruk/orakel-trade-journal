@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trade, Direction, Resultat, Emotion, SETUPS, ACTIFS, EMOTIONS } from '@/types/trade';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/NumberInput';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { formatR, plannedR, signedR, todayISO } from '@/utils/trades';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ImagePlus, X, Plus } from 'lucide-react';
@@ -20,7 +22,8 @@ interface TradeFormProps {
 }
 
 const defaultForm = {
-  date: new Date().toISOString().split('T')[0],
+  date: null as string | null, // not chosen: today, even if the app has been open since yesterday
+  heure: '',
   actif: 'EURUSD',
   setup: 'OB',
   direction: 'Buy' as Direction,
@@ -40,16 +43,37 @@ const defaultForm = {
 };
 
 const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps) => {
-  const [form, setForm] = useState(initialData ? { ...initialData, tags: initialData.tags || [] } : { ...defaultForm });
+  const [form, setForm] = useState<typeof defaultForm>(
+    initialData ? { ...defaultForm, ...initialData, heure: initialData.heure ?? '', tags: initialData.tags || [] } : { ...defaultForm },
+  );
+  const date = form.date ?? todayISO();
+
+  // R follows the prices until it is typed. A saved trade keeps its own.
+  const [rTyped, setRTyped] = useState(!!initialData);
+  const calculatedR = plannedR(form);
+  const rMultiple = rTyped ? form.rMultiple : calculatedR ?? 0;
+  const otherR = rTyped && calculatedR !== null && calculatedR !== signedR(form) ? calculatedR : null;
   const [uploading, setUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initialData?.imageUrl || null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
   const { user } = useAuth();
 
+  // Screenshots are private: showing a saved one takes a temporary link
+  const savedImage = initialData?.imageUrl;
+  useEffect(() => {
+    if (!savedImage) return;
+    let active = true;
+    supabase.storage.from('trade-screenshots').createSignedUrl(savedImage, 60 * 60).then(({ data }) => {
+      if (active && data) setPreviewUrl(prev => prev ?? data.signedUrl);
+    });
+    return () => { active = false; };
+  }, [savedImage]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(form);
+    onSubmit({ ...form, date, rMultiple, heure: form.heure || null });
     setForm({ ...defaultForm });
+    setRTyped(false);
     setPreviewUrl(null);
     onOpenChange(false);
   };
@@ -66,7 +90,6 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
     const path = `${user.id}/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from('trade-screenshots').upload(path, file);
     if (!error) {
-      const { data: { publicUrl } } = supabase.storage.from('trade-screenshots').getPublicUrl(path);
       update('imageUrl', path);
       setPreviewUrl(URL.createObjectURL(file));
     }
@@ -90,7 +113,11 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Date</Label>
-              <Input type="date" value={form.date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
+              <Input type="date" required value={date} onChange={e => update('date', e.target.value)} className="bg-secondary border-border" />
+            </div>
+            <div>
+              <Label>Heure (facultatif)</Label>
+              <Input type="time" value={form.heure} onChange={e => update('heure', e.target.value)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Actif</Label>
@@ -122,27 +149,35 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
             </div>
             <div>
               <Label>Prix d'entrée</Label>
-              <Input type="number" step="any" value={form.prixEntree} onChange={e => update('prixEntree', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.prixEntree} onValueChange={v => update('prixEntree', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Stop Loss</Label>
-              <Input type="number" step="any" value={form.stopLoss} onChange={e => update('stopLoss', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.stopLoss} onValueChange={v => update('stopLoss', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Take Profit</Label>
-              <Input type="number" step="any" value={form.takeProfit} onChange={e => update('takeProfit', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={form.takeProfit} onValueChange={v => update('takeProfit', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Risque (%)</Label>
-              <Input type="number" step="0.1" value={form.risquePourcentage} onChange={e => update('risquePourcentage', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="0.01" value={form.risquePourcentage} onValueChange={v => update('risquePourcentage', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>Taille position</Label>
-              <Input type="number" step="0.01" value={form.taillePosition} onChange={e => update('taillePosition', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="0.001" value={form.taillePosition} onValueChange={v => update('taillePosition', v)} className="bg-secondary border-border" />
             </div>
             <div>
               <Label>R Multiple</Label>
-              <Input type="number" step="0.1" value={form.rMultiple} onChange={e => update('rMultiple', +e.target.value)} className="bg-secondary border-border" />
+              <NumberInput step="any" value={rMultiple} onValueChange={v => { setRTyped(true); update('rMultiple', v); }} className="bg-secondary border-border" />
+              {!rTyped && calculatedR !== null && (
+                <p className="mt-1 text-xs text-muted-foreground">Calculé d'après vos prix</p>
+              )}
+              {otherR !== null && (
+                <button type="button" onClick={() => setRTyped(false)} className="mt-1 text-xs text-gold hover:underline">
+                  Utiliser le calcul : {formatR(otherR, 2)}
+                </button>
+              )}
             </div>
             <div>
               <Label>Résultat</Label>
@@ -174,10 +209,14 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
           <div>
             <Label>Capture d'écran</Label>
             <div className="mt-1">
-              {previewUrl ? (
+              {form.imageUrl ? (
                 <div className="relative inline-block">
-                  <img src={previewUrl} alt="Trade screenshot" className="max-h-32 rounded-lg border border-border" />
-                  <button type="button" onClick={removeImage} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1">
+                  {previewUrl ? (
+                    <img src={previewUrl} alt="Capture d'écran du trade" className="max-h-32 rounded-lg border border-border" />
+                  ) : (
+                    <p className="p-3 rounded-lg border border-border text-sm text-muted-foreground">Capture enregistrée (aperçu indisponible)</p>
+                  )}
+                  <button type="button" aria-label="Retirer la capture" onClick={removeImage} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1">
                     <X className="w-3 h-3" />
                   </button>
                 </div>

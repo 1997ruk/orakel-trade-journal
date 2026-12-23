@@ -1,4 +1,6 @@
+import { format, subDays } from 'date-fns';
 import { Trade, TradeStats } from '@/types/trade';
+import { signedR } from './trades';
 
 export function computeStats(trades: Trade[]): TradeStats {
   const total = trades.length;
@@ -10,14 +12,14 @@ export function computeStats(trades: Trade[]): TradeStats {
 
   const gagnants = trades.filter(t => t.resultat === 'Gain');
   const perdants = trades.filter(t => t.resultat === 'Perte');
-  const profitR = gagnants.reduce((s, t) => s + t.rMultiple, 0);
-  const perteR = perdants.reduce((s, t) => s + Math.abs(t.rMultiple), 0);
+  const profitR = gagnants.reduce((s, t) => s + signedR(t), 0);
+  const perteR = perdants.reduce((s, t) => s - signedR(t), 0);
   const respectes = trades.filter(t => t.tradeRespecte).length;
 
   const setupMap = new Map<string, number>();
   trades.forEach(t => {
     const curr = setupMap.get(t.setup) || 0;
-    setupMap.set(t.setup, curr + (t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple)));
+    setupMap.set(t.setup, curr + signedR(t));
   });
   const setupEntries = [...setupMap.entries()];
   const bestSetup = setupEntries.sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
@@ -26,7 +28,7 @@ export function computeStats(trades: Trade[]): TradeStats {
   const actifMap = new Map<string, number>();
   trades.forEach(t => {
     const curr = actifMap.get(t.actif) || 0;
-    actifMap.set(t.actif, curr + (t.resultat === 'Gain' ? t.rMultiple : -Math.abs(t.rMultiple)));
+    actifMap.set(t.actif, curr + signedR(t));
   });
   const bestActif = [...actifMap.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
 
@@ -50,8 +52,7 @@ export type Period = 'all' | 'week' | 'month' | 'quarter';
 
 export function filterByPeriod(trades: Trade[], period: Period): Trade[] {
   if (period === 'all') return trades;
-  const now = new Date();
-  const ms = { week: 7, month: 30, quarter: 90 }[period] * 24 * 60 * 60 * 1000;
-  const cutoff = new Date(now.getTime() - ms);
-  return trades.filter(t => new Date(t.date) >= cutoff);
+  const days = { week: 7, month: 30, quarter: 90 }[period];
+  const firstDay = format(subDays(new Date(), days - 1), 'yyyy-MM-dd'); // today is one of the days
+  return trades.filter(t => t.date >= firstDay);
 }
