@@ -1,6 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { BarChart3 } from 'lucide-react';
+import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 
 const TradesInfo = () => (
@@ -17,12 +17,7 @@ const TradesInfo = () => (
 
     <header className="border-b border-border">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg gradient-gold flex items-center justify-center">
-            <BarChart3 className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <span className="text-lg font-bold"><span className="text-gold">Orakel</span> Trading Journal</span>
-        </Link>
+        <Link to="/" className="min-w-0"><Brand /></Link>
         <Link to="/login" className="text-sm text-gold hover:underline">Se connecter</Link>
       </div>
     </header>

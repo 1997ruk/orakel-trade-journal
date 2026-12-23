@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, useMemo } from 'react';
 import { useTrades } from '@/hooks/useTrades';
 import { useAuth } from '@/hooks/useAuth';
+import Brand from '@/components/Brand';
 import StatCard from '@/components/StatCard';
 import PerformanceChart from '@/components/PerformanceChart';
 import WinrateChart from '@/components/WinrateChart';
@@ -76,7 +77,7 @@ const Index = () => {
   const handleExport = async () => {
     try {
       const { exportJournalPdf } = await import('@/utils/exportPdf');
-      exportJournalPdf(trades, stats);
+      await exportJournalPdf(trades, stats);
     } catch (err) {
       console.error('PDF export failed', err);
       toast({ title: "L'export PDF a échoué", description: 'Vérifiez votre connexion, puis réessayez.', variant: 'destructive' });
@@ -114,15 +115,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border sticky top-0 z-50 bg-background/80 backdrop-blur-xl">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 shrink-0 rounded-lg gradient-gold flex items-center justify-center">
-              <BarChart3 className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <h1 className="text-xl font-bold truncate">
-              <span className="text-gold">Orakel</span>
-              <span className="sr-only md:not-sr-only"> Trading Journal</span>
-            </h1>
-          </div>
+          <h1 className="min-w-0"><Brand compact /></h1>
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <SyncIndicator />
             <Button variant="outline" title="Export PDF" onClick={handleExport} className="gap-2 px-3 lg:px-4 border-border text-muted-foreground hover:text-foreground">

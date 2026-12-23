@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 const ResetPassword = () => {
   const [password, setPassword] = useState('');
@@ -40,10 +41,8 @@ const ResetPassword = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl gradient-gold flex items-center justify-center mx-auto mb-4">
-            <BarChart3 className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-2xl font-bold"><span className="text-gold">Orakel</span></h1>
+          <img src={logo} alt="Orakel Trading Academy" width={259} height={71} className="mx-auto mb-4 h-auto w-60" />
+          <h1 className="text-xl font-semibold">Journal de trading</h1>
           <p className="text-muted-foreground mt-2">Nouveau mot de passe</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-border bg-card p-6">

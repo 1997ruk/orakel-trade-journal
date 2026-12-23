@@ -3,10 +3,11 @@ import { Link, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BarChart3, Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
+import { Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
 
 const Landing = () => {
   const { user, loading, signUp } = useAuth();
@@ -43,6 +44,7 @@ const Landing = () => {
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           name: 'Orakel Trading Journal',
+          publisher: { '@type': 'Organization', name: 'Orakel Trading Academy' },
           applicationCategory: 'FinanceApplication',
           operatingSystem: 'Web, Android',
           description: 'Journal de trading professionnel avec statistiques avancées, objectifs hebdomadaires et mode hors ligne.',
@@ -53,12 +55,7 @@ const Landing = () => {
 
       <header className="border-b border-border">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg gradient-gold flex items-center justify-center">
-              <BarChart3 className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-bold"><span className="text-gold">Orakel</span> Trading Journal</span>
-          </div>
+          <Brand />
           <nav className="flex items-center gap-4 text-sm">
             <Link to="/trades" className="text-muted-foreground hover:text-foreground hidden sm:inline">Journal</Link>
             <Link to="/stats" className="text-muted-foreground hover:text-foreground hidden sm:inline">Statistiques</Link>
