@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Source of the app icons in public/. The drawing stays inside the central circle that
+       Android keeps when it crops the icon (80 % of the width). -->
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="147" x2="0" y2="365">
+      <stop offset="0" stop-color="#fcc64a" />
+      <stop offset="1" stop-color="#df9527" />
+    </linearGradient>
+  </defs>
+  <rect id="background" width="512" height="512" fill="#121212" />
+  <g fill="url(#gold)" transform="translate(256 256) scale(1.5) translate(-256 -256)">
+    <path fill-rule="evenodd" d="M181 169 223.5 197 256 147 288.5 197 331 169 311 210C290 202 274 199 256 199S222 202 201 210ZM256 160 234 196Q256 193 278 196Z" />
+    <path fill-rule="evenodd" d="M181 343 223.5 315 256 365 288.5 315 331 343 311 302C290 310 274 313 256 313S222 310 201 302ZM256 352 234 316Q256 319 278 316Z" />
+    <path fill-rule="evenodd" d="M137 256C168 235 212 206.5 256 206.5S344 235 375 256C344 277 300 305.5 256 305.5S168 277 137 256ZM153 256C182 274 216 295 256 295S330 274 359 256C330 238 296 217 256 217S182 238 153 256Z" />
+    <path fill-rule="evenodd" d="M256 217a39 39 0 1 0 0 78 39 39 0 1 0 0-78ZM256 224.5a31.5 31.5 0 1 1 0 63 31.5 31.5 0 1 1 0-63Z" />
+  </g>
+</svg>
