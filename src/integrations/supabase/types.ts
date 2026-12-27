@@ -277,7 +277,6 @@ export type Database = {
     }
     Functions: {
       billing_overview: { Args: { p_timezone?: string }; Returns: Json }
-      delete_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       end_subscription: { Args: { p_user_id: string }; Returns: undefined }
       extend_subscription: {
         Args: { p_days: number; p_user_id: string }
