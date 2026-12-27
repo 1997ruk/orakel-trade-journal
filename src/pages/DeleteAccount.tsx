@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
-import { CONTACT_EMAIL, DELETE_ACCOUNT_PATH, PUBLISHER } from '@/lib/site';
+import { DELETE_ACCOUNT_PATH, PUBLISHER } from '@/lib/site';
 import { deleteAccountError } from '@/services/account';
 
 /** Also the address given to Google Play, for people who no longer have the app. */
@@ -70,11 +70,9 @@ const DeleteAccount = () => {
               </Button>
             </div>
           )}
-          {CONTACT_EMAIL && (
-            <p>
-              Vous ne pouvez plus vous connecter ? Écrivez à <ContactLink /> depuis l'adresse e-mail de votre compte.
-            </p>
-          )}
+          <p>
+            Vous ne pouvez plus vous connecter ? Écrivez à <ContactLink /> depuis l'adresse e-mail de votre compte.
+          </p>
         </>
       )}
 

@@ -31,7 +31,7 @@ const InfoPage = ({ title, description, path, children }: InfoPageProps) => (
   </div>
 );
 
-export const ContactLink = () => CONTACT_EMAIL && (
+export const ContactLink = () => (
   <a href={`mailto:${CONTACT_EMAIL}`} className="text-gold hover:underline break-all">{CONTACT_EMAIL}</a>
 );
 

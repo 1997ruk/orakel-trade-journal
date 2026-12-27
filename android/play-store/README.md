@@ -8,6 +8,7 @@ les trades qu'elles montrent sont fictifs.
 - **Langue** : français (fr-FR)
 - **Nom** (30 caractères au plus) : `Orakel Journal`
 - **Type** : application, gratuite. **Catégorie** : Finance
+- **E-mail de contact** : `rubenkabeya44@gmail.com`
 - **Icône** : `icone-512.png`. **Bannière** : `banniere-1024x500.png`. **Téléphone** : `1-` à `5-`
 
 **Description courte** (80 caractères au plus) :

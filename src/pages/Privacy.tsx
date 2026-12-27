@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import InfoPage, { ContactLink } from '@/components/InfoPage';
-import { CONTACT_EMAIL, DELETE_ACCOUNT_PATH, PRIVACY_PATH, PUBLISHER } from '@/lib/site';
+import { DELETE_ACCOUNT_PATH, PRIVACY_PATH, PUBLISHER } from '@/lib/site';
 
 /** Keep in line with what the app really does, and with the "Data safety" form on Google Play. */
 const Privacy = () => (
@@ -35,7 +35,7 @@ const Privacy = () => (
     <ul>
       <li>Votre journal n'est visible dans l'application que depuis votre compte.</li>
       <li>L'administrateur voit dans l'application votre adresse e-mail, la date de votre inscription, vos paiements et la durée de votre accès.</li>
-      <li>Nos prestataires techniques traitent les données pour nous : Lovable Cloud et Supabase (comptes, base de données et captures), Vercel (hébergement du site) et Resend (e-mail qui prévient l'administrateur d'un paiement).</li>
+      <li>Nos prestataires techniques traitent les données pour nous : l'hébergeur de la base de données (comptes, journal et captures), l'hébergeur du site et le service qui envoie les e-mails.</li>
       <li>Google Fonts fournit la police du site, et TradingView les graphiques de l'onglet « Marchés ». Comme tout site que vous ouvrez, ils reçoivent votre adresse IP et le type de votre navigateur. Ils ne reçoivent pas votre journal.</li>
     </ul>
 
@@ -55,12 +55,8 @@ const Privacy = () => (
     <h2>Mineurs</h2>
     <p>L'application s'adresse aux personnes de 18 ans et plus.</p>
 
-    {CONTACT_EMAIL && (
-      <>
-        <h2>Nous écrire</h2>
-        <p>Pour toute question sur vos données, ou pour en demander une copie, une correction ou la suppression : <ContactLink /></p>
-      </>
-    )}
+    <h2>Nous écrire</h2>
+    <p>Pour toute question sur vos données, ou pour en demander une copie, une correction ou la suppression : <ContactLink /></p>
   </InfoPage>
 );
 
