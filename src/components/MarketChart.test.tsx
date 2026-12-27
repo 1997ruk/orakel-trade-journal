@@ -18,7 +18,7 @@ beforeEach(() => {
   page.requestFullscreen = vi.fn(async () => setFullscreen(page));
   document.exitFullscreen = vi.fn(async () => setFullscreen(null));
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('full screen', () => {
   it('opens and closes without loading the chart again', async () => {
@@ -59,5 +59,56 @@ describe('full screen', () => {
     unmount();
     expect(fullscreenElement).toBeNull();
     expect(document.body.style.overflow).toBe('');
+  });
+});
+
+describe('markets', () => {
+  const charts = () => [...document.querySelectorAll('.tradingview-widget-container')];
+  const symbolOf = (chart: Element) => JSON.parse(chart.querySelector('script')!.innerHTML).symbol;
+  const shown = () => charts().filter(c => !c.parentElement!.hidden).map(symbolOf);
+  const add = async (symbol: string) => {
+    await click('Ajouter un marché');
+    fireEvent.change(screen.getByLabelText('Symbole du marché'), { target: { value: symbol } });
+    await click('Ajouter');
+  };
+
+  it('keeps the previous chart, with what was drawn on it, when another one is shown', async () => {
+    render(<MarketChart />);
+    const first = charts()[0];
+    await add('eur/gbp');
+    expect(shown()).toEqual(['EURGBP']);
+    expect(charts()).toContain(first);
+    expect(first.querySelector('script')).not.toBeNull();
+  });
+
+  it('loads only a few charts at once', async () => {
+    render(<MarketChart />);
+    for (const symbol of ['EURGBP', 'AAPL', 'TSLA', 'MSFT']) await add(symbol);
+    expect(charts().map(symbolOf).sort()).toEqual(['AAPL', 'MSFT', 'TSLA']);
+    expect(shown()).toEqual(['MSFT']);
+  });
+
+  it('remembers the added markets and the last one shown', async () => {
+    const { unmount } = render(<MarketChart />);
+    await add('BINANCE:XRPUSDT');
+    unmount();
+    render(<MarketChart />);
+    expect(shown()).toEqual(['BINANCE:XRPUSDT']);
+    await click('Retirer ce marché de la liste');
+    expect(shown()).toEqual(['BINANCE:BTCUSDT']);
+    expect(localStorage.getItem('orakel:markets')).not.toContain('XRP');
+  });
+
+  it('refuses what cannot be a market', async () => {
+    render(<MarketChart />);
+    await add('<b>');
+    expect(screen.getByLabelText('Symbole du marché')).toHaveAttribute('aria-invalid', 'true');
+    expect(charts()).toHaveLength(1);
+  });
+
+  it('starts over when what was remembered is unusable', () => {
+    localStorage.setItem('orakel:markets', '{"added":[3,"<x>"],"current":"NOPE"}');
+    render(<MarketChart />);
+    expect(shown()).toEqual(['BINANCE:BTCUSDT']);
   });
 });

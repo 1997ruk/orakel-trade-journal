@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, ShieldCheck,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, ShieldCheck, CalendarDays, ExternalLink,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
 import TradeCalendar from '@/components/TradeCalendar';
@@ -58,6 +58,7 @@ const Index = () => {
   const { user, signOut } = useAuth();
   const { access, stateOf, refresh: refreshAccess } = useAccess();
   const [subscribing, setSubscribing] = useState(false);
+  const [marketOpened, setMarketOpened] = useState(false);
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editTrade, setEditTrade] = useState<Trade | undefined>();
@@ -170,7 +171,7 @@ const Index = () => {
       <main className="container mx-auto px-4 py-6 space-y-6">
         <DailyReminder trades={trades} onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />
 
-        <Tabs defaultValue="dashboard" className="space-y-6">
+        <Tabs defaultValue="dashboard" onValueChange={tab => { if (tab === 'market') setMarketOpened(true); }} className="space-y-6">
           <TabsList className="h-auto flex-wrap justify-start bg-secondary border border-border">
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-card data-[state=active]:text-gold gap-2">
               <BarChart3 className="hidden sm:block w-4 h-4" /> Dashboard
@@ -370,7 +371,11 @@ const Index = () => {
             </PremiumGate>
           </TabsContent>
 
-          <TabsContent value="market">
+          {/* Once opened, it stays loaded behind the other tabs: closing it would erase what was drawn */}
+          <TabsContent value="market" forceMount={marketOpened || undefined} className="space-y-4 data-[state=inactive]:hidden">
+            <a href="https://fr.investing.com/economic-calendar/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-gold hover:underline">
+              <CalendarDays className="w-4 h-4" /> Calendrier économique et actualités sur Investing.com <ExternalLink className="w-3 h-3" />
+            </a>
             <PremiumGate {...gate('market')}>
               <Suspense fallback={<TabLoading />}><MarketChart /></Suspense>
             </PremiumGate>

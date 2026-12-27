@@ -201,3 +201,17 @@ describe('premium tools', () => {
     expect(document.body).not.toHaveTextContent(/Débloquer|Mobile Money|\$|paiement/i);
   });
 });
+
+describe('live markets', () => {
+  it('stay loaded behind the other tabs, so that drawings are not lost', async () => {
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+    expect(document.querySelector('.tradingview-widget-container')).toBeNull();
+    openTab('Marchés');
+    await waitFor(() => expect(document.querySelector('.tradingview-widget-container')).not.toBeNull());
+    const chart = document.querySelector('.tradingview-widget-container');
+    expect(screen.getByRole('link', { name: /Investing\.com/ })).toHaveAttribute('href', 'https://fr.investing.com/economic-calendar/');
+    openTab('Journal');
+    expect(document.querySelector('.tradingview-widget-container')).toBe(chart);
+  });
+});
