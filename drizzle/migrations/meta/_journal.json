@@ -36,6 +36,13 @@
       "when": 1797995236522,
       "tag": "0004_enforce_single_admin_and_payment_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798342452904,
+      "tag": "0005_add_delete_my_account_function",
+      "breakpoints": true
     }
   ]
 }
