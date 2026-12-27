@@ -7,7 +7,8 @@ import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SITE_URL } from '@/lib/site';
+import { isPlayApp } from '@/lib/playApp';
+import { DELETE_ACCOUNT_PATH, PRIVACY_PATH, SITE_URL } from '@/lib/site';
 import { Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
 
 const Landing = () => {
@@ -83,7 +84,7 @@ const Landing = () => {
             </ul>
             <p className="text-sm text-muted-foreground">
               Le journal et le tableau de bord sont gratuits. Certains outils avancés sont réservés à
-              l'accès Premium, payable par Mobile Money.
+              l'accès Premium{!isPlayApp() && ', payable par Mobile Money'}.
             </p>
           </div>
 
@@ -101,6 +102,9 @@ const Landing = () => {
               <Button type="submit" disabled={submitting} className="w-full gradient-gold text-primary-foreground font-semibold">
                 {submitting ? 'Création...' : "S'inscrire gratuitement"}
               </Button>
+              <p className="text-xs text-muted-foreground">
+                Vos données : <Link to={PRIVACY_PATH} className="text-gold hover:underline">politique de confidentialité</Link>
+              </p>
             </form>
             <p className="text-sm text-muted-foreground text-center">
               Déjà un compte ? <Link to="/login" className="text-gold hover:underline">Accéder au dashboard</Link>
@@ -114,6 +118,8 @@ const Landing = () => {
           <Link to="/trades" className="hover:text-foreground">Journal de trades</Link>
           <Link to="/stats" className="hover:text-foreground">Statistiques</Link>
           <Link to="/login" className="hover:text-foreground">Connexion</Link>
+          <Link to={PRIVACY_PATH} className="hover:text-foreground">Confidentialité</Link>
+          <Link to={DELETE_ACCOUNT_PATH} className="hover:text-foreground">Supprimer mon compte</Link>
         </div>
       </footer>
     </div>

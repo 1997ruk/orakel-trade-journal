@@ -85,6 +85,12 @@ async function handle(input: RequestInfo | URL, init: RequestInit = {}): Promise
   if (failure === 'network') throw new TypeError('Failed to fetch');
   if (failure && failure !== 'response-lost') return json(failure.status, { message: failure.message ?? 'error' });
 
+  if (table === 'rpc/delete_my_account') {
+    server.trades.forEach(t => { if (t.user_id === userId) server.trades.delete(t.id); });
+    server.goals.delete(userId!);
+    return json(204);
+  }
+
   const response = table === 'trades'
     ? handleTrades(method, url.searchParams, body, headers, userId)
     : handleGoals(method, body, userId);

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { format } from 'date-fns';
+import { MemoryRouter } from 'react-router-dom';
 import type { Trade } from '@/types/trade';
 import Index from './Index';
 
-const { addTrade, updateTrade, deleteTrade, trades, createSignedUrl } = vi.hoisted(() => ({
+const { addTrade, updateTrade, deleteTrade, trades, createSignedUrl, rpc } = vi.hoisted(() => ({
+  rpc: vi.fn(),
   addTrade: vi.fn(),
   updateTrade: vi.fn(),
   deleteTrade: vi.fn(),
@@ -21,7 +23,7 @@ vi.mock('@/hooks/useWeeklyGoals', () => ({
   useWeeklyGoals: () => ({ goals: { trades_target: 5, winrate_target: 60, r_target: 3 }, saveGoals: vi.fn() }),
 }));
 vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { storage: { from: () => ({ createSignedUrl }) }, rpc: async () => ({ data: null, error: { code: 'PGRST202' } }) },
+  supabase: { storage: { from: () => ({ createSignedUrl }) }, rpc },
 }));
 
 const gold: Trade = {
@@ -39,6 +41,9 @@ const numbers = () => dialog().getAllByRole('spinbutton').map(input => (input as
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' } });
   createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://signed/1.png' } });
   trades.splice(0, trades.length, gold, euro);
 });
@@ -46,7 +51,7 @@ afterEach(cleanup);
 
 describe('editing a trade', () => {
   it("opens with the trade's values and saves them unchanged", async () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Modifier le trade');
     expect(numbers()).toEqual(['2650.5', '2660', '2620', '0.5', '0.3', '3.2']);
     await waitFor(() => expect(dialog().getByRole('img')).toHaveAttribute('src', 'https://signed/1.png'));
@@ -56,7 +61,7 @@ describe('editing a trade', () => {
   });
 
   it('shows each trade in turn, then an empty form for a new one', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Modifier le trade');
     fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
     click('Modifier le trade', 1);
@@ -72,7 +77,7 @@ describe('editing a trade', () => {
 
   it('keeps the screenshot when its preview cannot be loaded', async () => {
     createSignedUrl.mockResolvedValue({ data: null });
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Modifier le trade');
     expect(await dialog().findByText(/Capture enregistrée/)).toBeInTheDocument();
     fireEvent.click(dialog().getByRole('button', { name: 'Modifier' }));
@@ -82,7 +87,7 @@ describe('editing a trade', () => {
 
 describe('trade form', () => {
   it('gives every field and button a name', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Modifier le trade');
     const controls = screen.getByRole('dialog').querySelectorAll('input:not([aria-hidden]), textarea, button');
     expect(controls.length).toBeGreaterThan(20);
@@ -96,7 +101,7 @@ describe('adding a trade', () => {
   it('proposes the local day at the time the form is used, not when the app was opened', () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50), toFake: ['Date'] });
     try {
-      render(<Index />);
+      render(<MemoryRouter><Index /></MemoryRouter>);
       vi.setSystemTime(new Date(2026, 11, 23, 0, 30));
       click('Nouveau Trade');
       expect(dialog().getByDisplayValue('2026-12-23')).toBeInTheDocument();
@@ -115,7 +120,7 @@ describe('R multiple', () => {
   const save = () => fireEvent.click(dialog().getByRole('button', { name: /Ajouter le trade|Modifier/ }));
 
   it('is calculated from the prices of a new trade', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Nouveau Trade');
     type(ENTRY, '1.085');
     type(STOP, '1.08');
@@ -126,7 +131,7 @@ describe('R multiple', () => {
   });
 
   it('keeps what was typed, and offers the calculation', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Nouveau Trade');
     type(R, '1.2');
     type(ENTRY, '100');
@@ -138,7 +143,7 @@ describe('R multiple', () => {
   });
 
   it('is not recalculated when a saved trade is edited', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Modifier le trade');
     type(TARGET, '2600');
     save();
@@ -150,7 +155,7 @@ describe('weekly goals', () => {
   it('counts losses as negative, like the rest of the dashboard', () => {
     const today = format(new Date(), 'yyyy-MM-dd');
     trades.splice(0, trades.length, ...['1', '2'].map(id => ({ ...euro, id, date: today, resultat: 'Perte' as const, rMultiple: 1 })));
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     expect(screen.getByText('-2.0R')).toBeInTheDocument();
     expect(screen.getByText('-2R / 3R')).toBeInTheDocument();
   });
@@ -158,7 +163,7 @@ describe('weekly goals', () => {
 
 describe('deleting a trade', () => {
   it('asks for confirmation first', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     click('Supprimer le trade');
     expect(screen.getByRole('alertdialog')).toHaveTextContent('XAUUSD Sell du');
     click('Annuler');
@@ -168,5 +173,30 @@ describe('deleting a trade', () => {
     click('Supprimer le trade');
     click('Supprimer');
     expect(deleteTrade).toHaveBeenCalledExactlyOnceWith('gold');
+  });
+});
+
+describe('premium tools', () => {
+  const openStats = async () => {
+    rpc.mockResolvedValue({
+      data: { enabled: true, is_admin: false, expires_at: null, price: 5, currency: 'USD', days: 30, tools: ['stats', 'pdf'] },
+      error: null,
+    });
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Statistiques' }), { button: 0 });
+    await screen.findByText('Statistiques avancées : outil Premium');
+  };
+
+  it('are for sale on the site', async () => {
+    await openStats();
+    expect(screen.getByRole('button', { name: /Débloquer pour 5/ })).toBeInTheDocument();
+  });
+
+  it('are neither for sale nor priced in the app from Google Play', async () => {
+    sessionStorage.setItem('orakel:play-app', '1');
+    await openStats();
+    click('Export PDF');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.body).not.toHaveTextContent(/Débloquer|Mobile Money|\$|paiement/i);
   });
 });

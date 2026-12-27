@@ -92,3 +92,30 @@ describe('signing out', () => {
     expect(result.current.user).toBeNull();
   });
 });
+
+describe('deleting the account', () => {
+  it('erases it from the server and from the device, even what was never sent', async () => {
+    const app = await openSignedIn();
+    server.trades.set('old', { id: 'old', user_id: 'alice' });
+    server.trades.set('other', { id: 'other', user_id: 'bob' });
+    await addTrade();
+    await act(async () => { await app.result.current.deleteAccount(); });
+
+    expect([...server.trades.keys()]).toEqual(['other']);
+    expect(await getAllLocalTrades('alice')).toEqual([]);
+    expect(await countUnsynced('alice')).toBe(0);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(app.result.current.user).toBeNull();
+  });
+
+  it('keeps everything when it is refused', async () => {
+    const { result } = await openSignedIn();
+    await addTrade();
+    server.intercept = ({ table }) => (table.startsWith('rpc/') ? { status: 400, message: 'admin_account' } : undefined);
+    await act(async () => { await expect(result.current.deleteAccount()).rejects.toMatchObject({ message: 'admin_account' }); });
+
+    expect(result.current.user?.id).toBe('alice');
+    expect(await countUnsynced('alice')).toBe(1);
+    expect(localStorage.getItem(SESSION_KEY)).not.toBeNull();
+  });
+});

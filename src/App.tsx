@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -8,7 +8,7 @@ import Auth from "./pages/Auth";
 import InstallPWA from "./components/InstallPWA";
 import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
-import { OLD_HOST } from "./lib/site";
+import { DELETE_ACCOUNT_PATH, OLD_HOST, PRIVACY_PATH } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
 const Index = lazy(() => import("./pages/Index"));
@@ -16,6 +16,8 @@ const TradesInfo = lazy(() => import("./pages/TradesInfo"));
 const StatsInfo = lazy(() => import("./pages/StatsInfo"));
 const Admin = lazy(() => import("./pages/Admin"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const PageLoading = () => (
@@ -33,8 +35,9 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
+  const { state } = useLocation(); // the page that asked to sign in, if any
   if (loading) return null;
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={state?.from ?? "/dashboard"} replace />;
   return <>{children}</>;
 };
 
@@ -51,6 +54,8 @@ const App = () => (
             <Route path="/stats" element={<StatsInfo />} />
             <Route path="/login" element={<AuthRoute><Auth /></AuthRoute>} />
             <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
+            <Route path={PRIVACY_PATH} element={<Privacy />} />
+            <Route path={DELETE_ACCOUNT_PATH} element={<DeleteAccount />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/dashboard" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />

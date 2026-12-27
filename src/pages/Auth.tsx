@@ -6,7 +6,7 @@ import logo from '@/assets/logo.svg';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SITE_URL } from '@/lib/site';
+import { PRIVACY_PATH, SITE_URL } from '@/lib/site';
 import { Mail, Lock, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -112,7 +112,8 @@ const Auth = () => {
             </button>
           </div>
         </form>
-        <p className="text-center text-sm">
+        <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+          <Link to={PRIVACY_PATH} className="text-muted-foreground hover:text-foreground">Confidentialité</Link>
           <Link to="/" className="text-muted-foreground hover:text-foreground">← Retour à l'accueil</Link>
         </p>
       </div>

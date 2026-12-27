@@ -36,6 +36,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAccess } from '@/hooks/useAccess';
 import PremiumGate from '@/components/PremiumGate';
 import type { PremiumTool } from '@/services/billing';
+import { isPlayApp } from '@/lib/playApp';
+import { DELETE_ACCOUNT_PATH, PRIVACY_PATH } from '@/lib/site';
 
 // Loaded when their tab is opened
 const BacktestLab = lazy(() => import('@/components/BacktestLab'));
@@ -81,13 +83,18 @@ const Index = () => {
     setFormOpen(true);
   };
 
+  const subscribe = isPlayApp() ? undefined : () => setSubscribing(true);
   const gate = (tool: PremiumTool) => ({
-    tool, access, state: stateOf(tool), onSubscribe: () => setSubscribing(true), onRetry: refreshAccess,
+    tool, access, state: stateOf(tool), onSubscribe: subscribe, onRetry: refreshAccess,
   });
 
   const pdfLocked = stateOf('pdf') === 'locked';
   const handleExport = async () => {
-    if (pdfLocked) { setSubscribing(true); return; }
+    if (pdfLocked) {
+      if (subscribe) subscribe();
+      else toast({ title: 'Export PDF : outil Premium', description: "Cet outil n'est pas ouvert sur votre compte." });
+      return;
+    }
     if (stateOf('pdf') !== 'open') {
       toast({ title: "Votre accès n'a pas pu être vérifié", description: 'Vérifiez votre connexion, puis réessayez.', variant: 'destructive' });
       void refreshAccess();
@@ -370,6 +377,13 @@ const Index = () => {
           </TabsContent>
         </Tabs>
       </main>
+
+      <footer className="border-t border-border">
+        <div className="container mx-auto flex flex-wrap gap-x-4 gap-y-2 px-4 py-6 text-sm text-muted-foreground">
+          <Link to={PRIVACY_PATH} className="hover:text-foreground">Confidentialité</Link>
+          <Link to={DELETE_ACCOUNT_PATH} className="hover:text-foreground">Supprimer mon compte</Link>
+        </div>
+      </footer>
 
       {/* The key gives each edited trade its own form, filled with that trade's values */}
       <TradeForm

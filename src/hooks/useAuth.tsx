@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isAuthRetryableFetchError, type AuthError, type User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { deleteMyAccount } from '@/services/account';
 import { forgetCachedAccess } from '@/services/billing';
-import { purgeLocalData } from '@/services/indexedDB';
+import { eraseLocalData, purgeLocalData } from '@/services/indexedDB';
 import { fullSync } from '@/services/syncService';
 
 export type AuthUser = Pick<User, 'id' | 'email'>;
@@ -15,6 +16,8 @@ interface AuthContextValue {
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
   /** Signs out and clears this device. `unsynced` changes could not be sent and were kept. */
   signOut: () => Promise<{ unsynced: number }>;
+  /** Deletes the account and all its data, here and on the server. Throws if it is refused. */
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -123,9 +126,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { unsynced };
   }, [user, setAccount]);
 
+  const deleteAccount = useCallback(async () => {
+    if (!user) return;
+    await deleteMyAccount(user.id);
+    await eraseLocalData(user.id);
+    forgetCachedAccess();
+    await supabase.auth.signOut({ scope: 'local' });
+    forgetStoredSession();
+    setAccount(null);
+  }, [user, setAccount]);
+
   const value = useMemo(
-    () => ({ user, loading, signUp, signIn, resetPassword, signOut }),
-    [user, loading, signUp, signIn, resetPassword, signOut],
+    () => ({ user, loading, signUp, signIn, resetPassword, signOut, deleteAccount }),
+    [user, loading, signUp, signIn, resetPassword, signOut, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

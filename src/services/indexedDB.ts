@@ -277,3 +277,12 @@ export function purgeLocalData(userId: string): Promise<number> {
     return ops.length + (goalsPending ? 1 : 0);
   });
 }
+
+/** Removes everything a user has on this device, even what was never sent: the account is gone. */
+export function eraseLocalData(userId: string): Promise<void> {
+  return withTx([TRADES_STORE, PENDING_OPS_STORE, GOALS_STORE], 'readwrite', async tx => {
+    (await readUserTrades(tx, userId)).forEach(t => tx.objectStore(TRADES_STORE).delete(t.id));
+    (await readUserOps(tx, userId)).forEach(op => tx.objectStore(PENDING_OPS_STORE).delete(op.id));
+    tx.objectStore(GOALS_STORE).delete(userId);
+  });
+}

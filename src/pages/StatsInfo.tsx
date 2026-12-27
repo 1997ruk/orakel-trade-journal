@@ -2,6 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
+import { isPlayApp } from '@/lib/playApp';
 import { SITE_URL } from '@/lib/site';
 
 const StatsInfo = () => (
@@ -40,7 +41,7 @@ const StatsInfo = () => (
         <li>Objectifs hebdomadaires : nombre de trades, winrate cible, R cible</li>
       </ul>
       <p className="text-muted-foreground">
-        Les statistiques avancées peuvent demander un accès Premium, payable par Mobile Money.
+        Les statistiques avancées peuvent demander un accès Premium{!isPlayApp() && ', payable par Mobile Money'}.
         Le résumé du tableau de bord est gratuit.
       </p>
       <div className="flex flex-wrap gap-3 pt-4">

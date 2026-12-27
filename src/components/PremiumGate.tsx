@@ -9,7 +9,8 @@ interface PremiumGateProps {
   tool: PremiumTool;
   state: ToolState;
   access: Access | null;
-  onSubscribe: () => void;
+  /** Missing in the app from Google Play, which sells nothing. */
+  onSubscribe?: () => void;
   onRetry: () => void;
   children: ReactNode;
 }
@@ -33,14 +34,20 @@ const PremiumGate = ({ tool, state, access, onSubscribe, onRetry, children }: Pr
       <h2 className="text-xl font-bold">{PREMIUM_TOOLS[tool]} : outil Premium</h2>
       <p className="text-muted-foreground">
         {access.expires_at && `Votre accès s'est terminé le ${formatDay(access.expires_at)}. `}
-        Un seul paiement par Mobile Money ouvre tous les outils Premium pendant {access.days} jours :
+        {onSubscribe
+          ? `Un seul paiement par Mobile Money ouvre tous les outils Premium pendant ${access.days} jours :`
+          : "Cet outil n'est pas ouvert sur votre compte."}
       </p>
-      <ul className="text-sm">
-        {access.tools.map(t => <li key={t}>{PREMIUM_TOOLS[t]}</li>)}
-      </ul>
-      <Button onClick={onSubscribe} className="gradient-gold text-primary-foreground font-semibold">
-        Débloquer pour {formatPrice(access.price, access.currency)}
-      </Button>
+      {onSubscribe && (
+        <>
+          <ul className="text-sm">
+            {access.tools.map(t => <li key={t}>{PREMIUM_TOOLS[t]}</li>)}
+          </ul>
+          <Button onClick={onSubscribe} className="gradient-gold text-primary-foreground font-semibold">
+            Débloquer pour {formatPrice(access.price, access.currency)}
+          </Button>
+        </>
+      )}
     </div>
   );
 
@@ -50,7 +57,7 @@ const PremiumGate = ({ tool, state, access, onSubscribe, onRetry, children }: Pr
       {paid && (
         <p className="mb-4 text-sm text-muted-foreground">
           Accès Premium jusqu'au {formatDay(access.expires_at!)}.{' '}
-          <button type="button" onClick={onSubscribe} className="text-gold hover:underline">Prolonger</button>
+          {onSubscribe && <button type="button" onClick={onSubscribe} className="text-gold hover:underline">Prolonger</button>}
         </p>
       )}
       {children}

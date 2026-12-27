@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
+import { rememberPlayApp } from "./lib/playApp";
 import "./index.css";
 
 // PWA: prevent service worker registration in iframe/preview
@@ -33,6 +34,8 @@ window.addEventListener("vite:preloadError", () => {
 
 // Older versions cached API responses, which could bring back outdated or signed-out data
 if ("caches" in window) void caches.delete("supabase-api-cache");
+
+rememberPlayApp();
 
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
