@@ -77,7 +77,7 @@ const Help = () => (
     path={HELP_PATH}
   >
     <h2>Bien commencer</h2>
-    <ol className="space-y-3">
+    <ol className="!list-none space-y-3 !pl-0">
       {FIRST_STEPS.map(([title, text], i) => (
         <li key={title} className="flex gap-3 rounded-lg border border-border bg-card p-4">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full gradient-gold text-sm font-bold text-primary-foreground">{i + 1}</span>
