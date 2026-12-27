@@ -317,6 +317,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      record_play_purchase: {
+        Args: { p_reference: string; p_user_id: string }
+        Returns: string
+      }
       review_payment: {
         Args: { p_approve: boolean; p_id: string; p_note?: string }
         Returns: undefined
