@@ -11,8 +11,8 @@ voir `src/lib/playApp.ts`. Les accès Premium payés sur le site y fonctionnent.
 ## Fabriquer l'app
 
 1. Installer Java 17 ou plus récent, Gradle 8.13 ou plus récent, et le SDK Android 36.
-2. Copier ici `orakel-journal.jks` et `signing.properties`. **Ne jamais les publier** : ils
-   permettent de diffuser des mises à jour de l'app.
+2. Copier ici `orakel-play-upload.jks` et `signing.properties`. **Ne jamais les publier** : ils
+   permettent d'envoyer des mises à jour de l'app à Google Play.
 3. Augmenter `versionCode` et `versionName` dans `app/build.gradle` : Google Play refuse un
    `versionCode` déjà envoyé.
 4. Lancer `gradle :app:bundleRelease`. Le fichier à envoyer à Google Play est
