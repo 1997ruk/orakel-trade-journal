@@ -7,7 +7,6 @@ import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { isPlayApp } from '@/lib/playApp';
 import { DELETE_ACCOUNT_PATH, PRIVACY_PATH, SITE_URL } from '@/lib/site';
 import { Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
 
@@ -84,7 +83,7 @@ const Landing = () => {
             </ul>
             <p className="text-sm text-muted-foreground">
               Le journal et le tableau de bord sont gratuits. Certains outils avancés sont réservés à
-              l'accès Premium{!isPlayApp() && ', payable par Mobile Money'}.
+              l'accès Premium, payable par Mobile Money.
             </p>
           </div>
 

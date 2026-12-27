@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import logoUrl from '@/assets/logo.svg';
 import { Trade, TradeStats } from '@/types/trade';
+import { savePdf } from './savePdf';
 import { formatDay, formatR, signedR, sortNewestFirst, todayISO } from './trades';
 
 /** One line of the journal table per trade, newest first. */
@@ -128,5 +129,5 @@ export async function exportJournalPdf(trades: Trade[], stats: TradeStats) {
     },
   });
 
-  doc.save(`orakel-journal-${todayISO()}.pdf`);
+  await savePdf(doc, `orakel-journal-${todayISO()}.pdf`);
 }

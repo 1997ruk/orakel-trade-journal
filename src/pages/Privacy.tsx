@@ -36,7 +36,7 @@ const Privacy = () => (
       <li>Votre journal n'est visible dans l'application que depuis votre compte.</li>
       <li>L'administrateur voit dans l'application votre adresse e-mail, la date de votre inscription, vos paiements et la durée de votre accès.</li>
       <li>Nos prestataires techniques traitent les données pour nous : l'hébergeur de la base de données (comptes, journal et captures), l'hébergeur du site et le service qui envoie les e-mails.</li>
-      <li>Google Fonts fournit la police du site, et TradingView les graphiques de l'onglet « Marchés ». Comme tout site que vous ouvrez, ils reçoivent votre adresse IP et le type de votre navigateur. Ils ne reçoivent pas votre journal.</li>
+      <li>TradingView fournit les graphiques de l'onglet « Marchés ». Quand vous l'ouvrez, TradingView reçoit votre adresse IP et le type de votre appareil, mais pas votre journal.</li>
     </ul>
 
     <h2>Sécurité</h2>

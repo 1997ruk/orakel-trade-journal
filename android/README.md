@@ -1,25 +1,28 @@
 # Application Android
 
-Affiche `orakel-trade-journal.vercel.app` en plein écran, dans le Chrome du téléphone (Trusted Web
-Activity). Une nouvelle version du site ne demande pas de nouvel APK : il n'en faut un que pour
-changer le nom, l'icône ou l'adresse.
+Une application autonome, faite avec [Capacitor](https://capacitorjs.com) : ses écrans sont installés avec elle
+et elle n'utilise aucun navigateur. Elle partage son code avec le site (`src/`) ainsi que les comptes
+et les données.
 
-L'app est faite pour Google Play, qui interdit d'y vendre des outils sans passer par son propre système
-de paiement. Elle ouvre donc le site avec `?app=play`, et le site n'y affiche ni prix ni paiement :
-voir `src/lib/playApp.ts`. Les accès Premium payés sur le site y fonctionnent.
+**Une modification du site ne change pas l'app déjà installée** : il faut fabriquer une nouvelle version
+et l'envoyer à Google Play. Avant de changer l'adresse de la base de données, laisser aux utilisateurs
+le temps d'installer une version qui connaît la nouvelle.
+
+Google Play interdit de vendre l'accès à des outils sans passer par son propre système de paiement.
+L'app n'affiche donc ni prix ni paiement : voir `src/lib/nativeApp.ts`. Les accès Premium payés sur le
+site y fonctionnent.
 
 ## Fabriquer l'app
 
-1. Installer Java 17 ou plus récent, Gradle 8.13 ou plus récent, et le SDK Android 36.
-2. Copier ici `orakel-play-upload.jks` et `signing.properties`. **Ne jamais les publier** : ils
+1. Installer Node 22, Java 21 et le SDK Android 36. À la racine du projet : `npm install`.
+2. Copier dans ce dossier `orakel-play-upload.jks` et `signing.properties`. **Ne jamais les publier** : ils
    permettent d'envoyer des mises à jour de l'app à Google Play.
 3. Augmenter `versionCode` et `versionName` dans `app/build.gradle` : Google Play refuse un
    `versionCode` déjà envoyé.
-4. Lancer `gradle :app:bundleRelease`. Le fichier à envoyer à Google Play est
-   `app/build/outputs/bundle/release/app-release.aab`.
-
-Pour essayer l'app sur un téléphone sans passer par Google Play : `gradle :app:assembleRelease`, puis
-installer l'APK de `app/build/outputs/apk/release/`.
+4. À la racine du projet : `npm run build:android`, qui copie les écrans dans l'app.
+5. Ici :
+   - pour Google Play, `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` ;
+   - pour un essai sur un téléphone, `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
 
 ## Publier
 
@@ -27,8 +30,8 @@ installer l'APK de `app/build/outputs/apk/release/`.
 2. Envoyer le fichier `.aab` dans un test, puis en production.
 3. Dans la Play Console, ouvrir la page de signature d'application et copier l'empreinte SHA-256 du
    **certificat de la clé de signature d'application**. L'ajouter à `public/.well-known/assetlinks.json`,
-   à côté de celle qui s'y trouve : Google Play signe l'app avec sa propre clé, et Chrome affiche une
-   barre d'adresse tant que cette empreinte manque.
+   à côté de celles qui s'y trouvent. Sans elle, les liens reçus par e-mail (confirmer son adresse,
+   choisir un nouveau mot de passe) s'ouvrent dans le navigateur au lieu de l'app.
 
-Un téléphone qui a l'APK d'origine doit le désinstaller avant d'installer l'app de Google Play, car
-la signature n'est pas la même. Les trades envoyés au serveur ne sont pas perdus.
+Google Play signe l'app avec sa propre clé : un téléphone qui a l'APK d'essai doit le désinstaller avant
+d'installer l'app de Google Play. Les trades envoyés au serveur ne sont pas perdus.

@@ -2,9 +2,18 @@
 <resources>
     <string name="app_name">Orakel Journal</string>
     <color name="background">#121212</color>
-    <style name="Theme.Launcher" parent="android:Theme.Material.NoActionBar">
+
+    <!-- Capacitor looks for this name once the app has started -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
+    </style>
+
+    <!-- While it starts: the icon on the background of the app -->
+    <style name="AppTheme.Launch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

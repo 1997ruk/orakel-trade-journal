@@ -9,7 +9,7 @@ interface PremiumGateProps {
   tool: PremiumTool;
   state: ToolState;
   access: Access | null;
-  /** Missing in the app from Google Play, which sells nothing. */
+  /** Missing in the Android app, which sells nothing. */
   onSubscribe?: () => void;
   onRetry: () => void;
   children: ReactNode;

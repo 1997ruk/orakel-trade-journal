@@ -36,7 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAccess } from '@/hooks/useAccess';
 import PremiumGate from '@/components/PremiumGate';
 import type { PremiumTool } from '@/services/billing';
-import { isPlayApp } from '@/lib/playApp';
+import { isNativeApp } from '@/lib/nativeApp';
 import { DELETE_ACCOUNT_PATH, PRIVACY_PATH } from '@/lib/site';
 
 // Loaded when their tab is opened
@@ -83,7 +83,7 @@ const Index = () => {
     setFormOpen(true);
   };
 
-  const subscribe = isPlayApp() ? undefined : () => setSubscribing(true);
+  const subscribe = isNativeApp() ? undefined : () => setSubscribing(true);
   const gate = (tool: PremiumTool) => ({
     tool, access, state: stateOf(tool), onSubscribe: subscribe, onRetry: refreshAccess,
   });

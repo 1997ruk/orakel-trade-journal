@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
-    VitePWA({
+    // The Android app (`--mode android`) already has its files: nothing to install or to cache
+    mode !== "android" && VitePWA({
       // A new version waits until UpdatePrompt installs it: taking over right away reloaded the
       // page while the user was typing.
       registerType: "prompt",
@@ -30,28 +31,8 @@ export default defineConfig(({ mode }) => ({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/~oauth/],
         cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "gstatic-fonts-cache",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          // Supabase responses are not cached on purpose: offline data lives in IndexedDB, and
-          // the sync would take an outdated list for the current one and drop recent trades.
-        ],
+        // Supabase responses are not cached on purpose: offline data lives in IndexedDB, and
+        // the sync would take an outdated list for the current one and drop recent trades.
         offlineGoogleAnalytics: false,
       },
       manifest: {

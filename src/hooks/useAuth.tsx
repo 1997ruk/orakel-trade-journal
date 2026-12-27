@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isAuthRetryableFetchError, type AuthError, type User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { linkOrigin } from '@/lib/nativeApp';
 import { deleteMyAccount } from '@/services/account';
 import { forgetCachedAccess } from '@/services/billing';
 import { eraseLocalData, purgeLocalData } from '@/services/indexedDB';
@@ -97,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/login` },
+      options: { emailRedirectTo: `${linkOrigin()}/login` },
     });
     return { error };
   }, []);
@@ -109,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback(async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${linkOrigin()}/reset-password`,
     });
     return { error };
   }, []);

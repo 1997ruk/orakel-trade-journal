@@ -2,7 +2,6 @@ import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
-import { isPlayApp } from '@/lib/playApp';
 import { SITE_URL } from '@/lib/site';
 
 const TradesInfo = () => (
@@ -45,7 +44,7 @@ const TradesInfo = () => (
         l'ensemble de votre journal en PDF avec les statistiques complètes.
       </p>
       <p className="text-muted-foreground">
-        L'export PDF peut demander un accès Premium{!isPlayApp() && ', payable par Mobile Money'}.
+        L'export PDF peut demander un accès Premium, payable par Mobile Money.
       </p>
       <div className="flex flex-wrap gap-3 pt-4">
         <Link to="/"><Button className="gradient-gold text-primary-foreground font-semibold">Créer mon journal</Button></Link>

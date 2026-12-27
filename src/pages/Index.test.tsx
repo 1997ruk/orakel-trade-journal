@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Capacitor } from '@capacitor/core';
 import { format } from 'date-fns';
 import { MemoryRouter } from 'react-router-dom';
 import type { Trade } from '@/types/trade';
@@ -40,9 +41,9 @@ const dialog = () => within(screen.getByRole('dialog'));
 const numbers = () => dialog().getAllByRole('spinbutton').map(input => (input as HTMLInputElement).value);
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   vi.clearAllMocks();
   localStorage.clear();
-  sessionStorage.clear();
   rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' } });
   createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://signed/1.png' } });
   trades.splice(0, trades.length, gold, euro);
@@ -192,8 +193,8 @@ describe('premium tools', () => {
     expect(screen.getByRole('button', { name: /Débloquer pour 5/ })).toBeInTheDocument();
   });
 
-  it('are neither for sale nor priced in the app from Google Play', async () => {
-    sessionStorage.setItem('orakel:play-app', '1');
+  it('are neither for sale nor priced in the Android app', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     await openStats();
     click('Export PDF');
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import InstallPWA from "./components/InstallPWA";
 import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
+import { isNativeApp } from "./lib/nativeApp";
 import { DELETE_ACCOUNT_PATH, OLD_HOST, PRIVACY_PATH } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
@@ -49,7 +50,8 @@ const App = () => (
       <BrowserRouter>
         <Suspense fallback={<PageLoading />}>
           <Routes>
-            <Route path="/" element={<Landing />} />
+            {/* The home page presents the product: whoever has the app goes straight to the journal */}
+            <Route path="/" element={isNativeApp() ? <Navigate to="/dashboard" replace /> : <Landing />} />
             <Route path="/trades" element={<TradesInfo />} />
             <Route path="/stats" element={<StatsInfo />} />
             <Route path="/login" element={<AuthRoute><Auth /></AuthRoute>} />
@@ -64,8 +66,8 @@ const App = () => (
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
-    {window.location.hostname !== OLD_HOST && <InstallPWA />}
-    <UpdatePrompt />
+    {!isNativeApp() && window.location.hostname !== OLD_HOST && <InstallPWA />}
+    {!isNativeApp() && <UpdatePrompt />}
   </TooltipProvider>
 );
 

@@ -1,5 +1,5 @@
 /**
- * Address of the app. Also written in index.html, scripts/generate-sitemap.ts, android/app/build.gradle
+ * Address of the app. Also written in index.html, scripts/generate-sitemap.ts, android/app/src/main/AndroidManifest.xml
  * and supabase/functions/notify-payment/index.ts.
  */
 export const SITE_URL = 'https://orakel-trade-journal.vercel.app';

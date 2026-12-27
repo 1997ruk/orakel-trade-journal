@@ -1,32 +1,25 @@
-plugins {
-    id 'com.android.application'
-}
+apply plugin: 'com.android.application'
 
-// The app shows this site: a new version of the site needs no new APK.
-def siteHost = 'orakel-trade-journal.vercel.app'
-
+// The key that signs what is sent to Google Play: see ../README.md
 def signing = new Properties()
 def signingFile = rootProject.file('signing.properties')
 if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
 
 android {
-    namespace 'com.orakeltradingacademy.journal'
-    compileSdk 36
-    buildToolsVersion '36.0.0'
-
+    namespace = "com.orakeltradingacademy.journal"
+    compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId 'com.orakeltradingacademy.journal'
-        minSdk 24
-        targetSdk 36
-        versionCode 5
-        versionName '1.2.1'
-        manifestPlaceholders = [siteHost: siteHost]
-        resValue 'string', 'site_url', "https://$siteHost/"
-        // The site confirms in return that this app is its own: public/.well-known/assetlinks.json
-        resValue 'string', 'asset_statements',
-            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://$siteHost\\\"}}]"
+        applicationId "com.orakeltradingacademy.journal"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 6
+        versionName "2.0.0"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
     }
-
     signingConfigs {
         release {
             if (signingFile.exists()) {
@@ -37,22 +30,26 @@ android {
             }
         }
     }
-
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
             if (signingFile.exists()) signingConfig signingConfigs.release
         }
     }
+}
 
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
 }
+
+apply from: 'capacitor.build.gradle'
