@@ -6,10 +6,8 @@ REVOKE ALL ON public.profiles, public.trades, public.weekly_goals FROM anon;
 REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.profiles, public.trades, public.weekly_goals FROM authenticated;
 REVOKE ALL ON FUNCTION public.handle_new_user(), public.update_updated_at_column() FROM PUBLIC, anon, authenticated;
 
--- Screenshots: images only, 5 MB at most. The app sends far smaller ones.
-UPDATE storage.buckets
-SET file_size_limit = 5242880, allowed_mime_types = '{image/webp,image/jpeg,image/png}'
-WHERE id = 'trade-screenshots';
+-- Screenshots are limited too, in the settings of the trade-screenshots bucket, which Lovable does
+-- not let a migration change: image/webp, image/jpeg and image/png only, 5 MB at most.
 
 -- The app stops well before these lengths
 ALTER TABLE public.trades ADD CONSTRAINT trades_reasonable_size CHECK (
