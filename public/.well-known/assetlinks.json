@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "com.orakeltradingacademy.journal",
       "sha256_cert_fingerprints": [
-        "EE:42:EC:DD:AC:DA:66:C1:DC:5F:1E:E4:C8:24:0C:B7:77:78:49:BA:41:69:CD:4F:CD:23:89:29:1A:9A:39:3A"
+        "EE:42:EC:DD:AC:DA:66:C1:DC:5F:1E:E4:C8:24:0C:B7:77:78:49:BA:41:69:CD:4F:CD:23:89:29:1A:9A:39:3A",
+        "34:C4:6E:97:59:D1:C6:32:8E:E0:DF:7A:55:6F:40:11:09:7E:1E:BB:FB:06:E6:3C:DC:51:25:98:2F:CE:54:4B"
       ]
     }
   }
