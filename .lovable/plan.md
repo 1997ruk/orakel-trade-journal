@@ -1,85 +1,42 @@
+# Plan : Réparer la reprise de synchronisation après expiration de session
 
+## Constat vérifié
 
-# Plan : Activer Lovable Cloud — Base de données, Authentification & Stockage
-
-## Résumé
-
-Migrer l'application Orakel Trading Journal du localStorage vers Lovable Cloud (Supabase) avec authentification utilisateur, base de données relationnelle et stockage des captures d'écran.
+- La prévisualisation a enregistré un jeton de rafraîchissement invalide, puis une tentative de synchronisation sans session active.
+- Après une nouvelle connexion, la lecture des trades et des objectifs hebdomadaires a réussi ; le backend Lovable Cloud répond normalement.
+- `useTrades` démarre la synchronisation dès qu’un compte est disponible, y compris le compte local affiché pendant la résolution de la session.
+- `useAuth` conserve volontairement le même objet utilisateur lors d’un renouvellement de session : une reconnexion du même compte ne relance donc pas nécessairement les effets qui dépendent uniquement de `user`.
+- Les tests actuels couvrent la file hors ligne et les nouvelles tentatives, mais pas le scénario complet « session expirée → reconnexion → changements en attente synchronisés ».
 
 ## Étapes
 
-### 1. Activer Lovable Cloud
-- Activer Lovable Cloud depuis l'interface Lovable (clic sur "Enable Lovable Cloud" dans le panneau Cloud)
+### 1. Reproduire le blocage dans un test
+- Créer un trade et des objectifs en attente avec une session expirée ou invalide.
+- Vérifier que les données locales restent lisibles et qu’aucune requête n’est envoyée sous le mauvais compte.
+- Simuler la reconnexion du même compte et vérifier que les deux types de changements sont envoyés, puis que l’état devient « Synchronisé ».
 
-### 2. Créer le schéma de base de données (migration)
-- **Table `profiles`** : `id` (FK → auth.users), `username`, `email`, `created_at`
-  - Trigger automatique pour créer un profil à l'inscription
-- **Table `trades`** : toutes les colonnes existantes du type `Trade` + `user_id` (FK → profiles) + `image_url` (text, nullable)
-- **Bucket de stockage** `trade-screenshots` (privé) pour les captures d'écran
-- **RLS activé** sur toutes les tables :
-  - `trades` : SELECT/INSERT/UPDATE/DELETE uniquement si `user_id = auth.uid()`
-  - `profiles` : SELECT pour l'utilisateur authentifié, UPDATE sur son propre profil
-  - Storage : politiques pour que chaque utilisateur ne puisse accéder qu'à son propre dossier
+### 2. Distinguer le compte local de la session serveur
+- Dans `useAuth`, conserver l’ouverture hors ligne avec le dernier compte connu, mais exposer séparément l’état qui indique quand la session serveur est résolue et utilisable.
+- Faire évoluer cet état lors des événements de connexion, de renouvellement et de déconnexion, sans recharger inutilement le journal ni perdre les modifications locales.
 
-### 3. Créer les pages d'authentification
-- **Page `/auth`** : formulaire Login / Inscription (email + mot de passe)
-- **Composant `AuthGuard`** : protège les routes, redirige vers `/auth` si non connecté
-- **Bouton de déconnexion** dans le header
-- Gestion de session via `onAuthStateChange`
+### 3. Relancer la synchronisation au bon moment
+- Dans `useTrades` et `syncService`, ne démarrer les requêtes serveur que lorsque la session du compte affiché est prête.
+- Relancer automatiquement une synchronisation après une connexion ou un renouvellement de session du même compte, tout en conservant une seule synchronisation active.
+- Arrêter les nouvelles tentatives serveur lorsque l’utilisateur est déconnecté ; conserver la file locale pour la prochaine connexion.
 
-### 4. Migrer le hook `useTrades` vers Supabase
-- Remplacer le localStorage par des requêtes Supabase :
-  - `addTrade` → `supabase.from('trades').insert()`
-  - `updateTrade` → `supabase.from('trades').update()`
-  - `deleteTrade` → `supabase.from('trades').delete()`
-  - Chargement → `supabase.from('trades').select().eq('user_id', uid)`
-- Les stats restent calculées côté client à partir des données récupérées
+### 4. Rendre l’attente compréhensible
+- Distinguer dans `SyncIndicator` l’absence de session d’une erreur réseau ou d’un refus du serveur.
+- Afficher une mention de connexion requise avec le nombre de changements en attente, sans supprimer ni réinitialiser ces changements.
 
-### 5. Ajouter l'upload de captures d'écran
-- Modifier `TradeForm` : ajouter un champ d'upload d'image
-- Upload vers le bucket `trade-screenshots` dans le dossier `{user_id}/`
-- Stocker l'URL publique dans la colonne `image_url` du trade
-- Afficher la miniature dans `TradeRow` si une image existe
-
-### 6. Mettre à jour le routage
-- Routes : `/auth`, `/` (protégée par AuthGuard)
-- Route `/reset-password` pour la réinitialisation du mot de passe
+### 5. Vérifier les trades et les objectifs ensemble
+- Ajouter les tests d’authentification et de synchronisation correspondants dans `useAuth.test.tsx` et `syncService.test.ts`.
+- Exécuter les tests de synchronisation et d’authentification, puis le contrôle de types.
+- Vérifier dans le navigateur le scénario hors ligne → reconnexion : le trade et les objectifs réapparaissent dans une nouvelle session, l’indicateur ne reste pas en erreur et les statistiques se mettent à jour.
 
 ## Détails techniques
 
-```text
-Routes:
-  /auth           → Login/Signup (public)
-  /reset-password → Reset password (public)
-  /               → Dashboard (protégé)
-
-Tables Supabase:
-  profiles (id uuid PK, username text, email text, created_at timestamptz)
-  trades (id uuid PK, user_id uuid FK, date date, actif text, setup text, 
-          direction text, prix_entree numeric, stop_loss numeric, 
-          take_profit numeric, risque_pourcentage numeric, 
-          taille_position numeric, resultat text, r_multiple numeric, 
-          trade_respecte boolean, emotion text, note_avant text, 
-          note_apres text, image_url text)
-
-Storage:
-  Bucket: trade-screenshots (privé)
-  Structure: {user_id}/{filename}
-```
-
-## Fichiers à créer/modifier
-
-| Fichier | Action |
-|---------|--------|
-| Migration SQL | Créer tables + RLS + trigger + bucket |
-| `src/pages/Auth.tsx` | Créer — page login/signup |
-| `src/pages/ResetPassword.tsx` | Créer — page reset password |
-| `src/components/AuthGuard.tsx` | Créer — protection des routes |
-| `src/hooks/useAuth.ts` | Créer — gestion session |
-| `src/hooks/useTrades.ts` | Modifier — Supabase au lieu de localStorage |
-| `src/components/TradeForm.tsx` | Modifier — ajouter upload image |
-| `src/components/TradeRow.tsx` | Modifier — afficher miniature |
-| `src/types/trade.ts` | Modifier — ajouter `image_url`, adapter types |
-| `src/App.tsx` | Modifier — ajouter routes auth |
-| `src/pages/Index.tsx` | Modifier — bouton déconnexion, AuthGuard |
-
+- Fichiers principalement concernés : `src/hooks/useAuth.tsx`, `src/hooks/useTrades.ts`, `src/services/syncService.ts`, `src/components/SyncIndicator.tsx` et leurs tests.
+- `useWeeklyGoals.ts` continuera d’utiliser la même synchronisation ; il ne sera modifié que si le test de reprise révèle un problème propre aux objectifs.
+- Aucun changement de schéma, de politique d’accès ou de donnée utilisateur n’est nécessaire.
+- Aucun test sur un téléphone Android physique n’est inclus : la vérification navigateur couvrira la file locale et la reprise en ligne.
+- L’application ne sera pas publiée dans le cadre de ce correctif sans demande explicite.
