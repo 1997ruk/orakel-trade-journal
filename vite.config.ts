@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
         theme_color: "#121212",
         background_color: "#121212",
         display: "standalone",
-        orientation: "portrait",
+        orientation: "any",
         scope: "/",
         start_url: "/",
         // Drawn from scripts/icon.svg. Android crops the "maskable" ones to its own shape.
