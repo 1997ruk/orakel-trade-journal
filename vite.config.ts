@@ -4,6 +4,30 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+// What the pages of the Android app may load. The site has its own, stricter rules in vercel.json:
+// here Capacitor adds inline code of its own on older phones.
+const androidContentPolicy = {
+  name: "android-content-policy",
+  transformIndexHtml: () => [{
+    tag: "meta",
+    injectTo: "head-prepend" as const,
+    attrs: {
+      "http-equiv": "Content-Security-Policy",
+      content: [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob: https://*.lovable.cloud https://*.supabase.co",
+        "connect-src 'self' https://*.lovable.cloud https://*.supabase.co",
+        "frame-src https://www.tradingview-widget.com",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join("; "),
+    },
+  }],
+};
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -16,6 +40,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
+    mode === "android" && androidContentPolicy,
     // The Android app (`--mode android`) already has its files: nothing to install or to cache
     mode !== "android" && VitePWA({
       // A new version waits until UpdatePrompt installs it: taking over right away reloaded the
@@ -26,8 +51,7 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}"],
-        // Optional parts of jsPDF that the export does not use, and the image for social networks
-        globIgnores: ["og-image.png", "**/html2canvas*", "**/purify*", "**/index.es-*"],
+        globIgnores: ["og-image.png"], // for social networks only
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/~oauth/],
         cleanupOutdatedCaches: true,
@@ -58,6 +82,8 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // Optional parts of jsPDF, to print web pages. The export does not use them: 400 KB less.
+      ...Object.fromEntries(["html2canvas", "dompurify", "canvg"].map((name) => [name, path.resolve(__dirname, "./src/lib/unusedModule.ts")])),
     },
     dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },

@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { formatR, plannedR, signedR, todayISO } from '@/utils/trades';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { compressImage } from '@/utils/compressImage';
 import { ImagePlus, X, Plus } from 'lucide-react';
 
 interface TradeFormProps {
@@ -57,6 +59,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
   const { user } = useAuth();
+  const { toast } = useToast();
 
   // Screenshots are private: showing a saved one takes a temporary link
   const savedImage = initialData?.imageUrl;
@@ -86,14 +89,19 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
     const file = e.target.files?.[0];
     if (!file || !user) return;
     setUploading(true);
-    const ext = file.name.split('.').pop();
-    const path = `${user.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('trade-screenshots').upload(path, file);
-    if (!error) {
+    try {
+      const image = await compressImage(file);
+      const path = `${user.id}/${Date.now()}.${image.type.split('/')[1]}`;
+      const { error } = await supabase.storage.from('trade-screenshots').upload(path, image, { contentType: image.type });
+      if (error) throw error;
       update('imageUrl', path);
-      setPreviewUrl(URL.createObjectURL(file));
+      setPreviewUrl(URL.createObjectURL(image));
+    } catch (err) {
+      console.error('Screenshot not added', err);
+      toast({ title: "La capture n'a pas pu être ajoutée", description: 'Vérifiez votre connexion et choisissez une image (JPEG, PNG ou WebP).', variant: 'destructive' });
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   };
 
   const removeImage = () => {
@@ -224,7 +232,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
                 <label className="flex items-center gap-2 cursor-pointer p-3 rounded-lg border border-dashed border-border hover:border-gold focus-within:border-gold focus-within:ring-2 focus-within:ring-ring transition-colors">
                   <ImagePlus className="w-5 h-5 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">
-                    {uploading ? 'Upload en cours...' : 'Ajouter une capture'}
+                    {uploading ? 'Envoi en cours...' : 'Ajouter une capture'}
                   </span>
                   <input type="file" accept="image/*" onChange={handleImageUpload} className="sr-only" disabled={uploading} />
                 </label>
@@ -248,6 +256,7 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
             <div className="flex gap-2">
               <Input
                 id="trade-tag"
+                maxLength={40}
                 value={tagInput}
                 onChange={e => setTagInput(e.target.value)}
                 onKeyDown={e => {
@@ -282,11 +291,11 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
 
           <div>
             <Label htmlFor="trade-note-before">Note avant trade</Label>
-            <Textarea id="trade-note-before" value={form.noteAvant} onChange={e => update('noteAvant', e.target.value)} placeholder="Analyse, raison d'entrée..." className="bg-secondary border-border" />
+            <Textarea id="trade-note-before" maxLength={5000} value={form.noteAvant} onChange={e => update('noteAvant', e.target.value)} placeholder="Analyse, raison d'entrée..." className="bg-secondary border-border" />
           </div>
           <div>
             <Label htmlFor="trade-note-after">Note après trade</Label>
-            <Textarea id="trade-note-after" value={form.noteApres} onChange={e => update('noteApres', e.target.value)} placeholder="Leçons apprises, ce qui a bien/mal fonctionné..." className="bg-secondary border-border" />
+            <Textarea id="trade-note-after" maxLength={5000} value={form.noteApres} onChange={e => update('noteApres', e.target.value)} placeholder="Leçons apprises, ce qui a bien/mal fonctionné..." className="bg-secondary border-border" />
           </div>
 
           <div className="flex gap-3 pt-2">

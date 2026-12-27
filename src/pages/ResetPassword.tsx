@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { authErrorMessage, MIN_PASSWORD } from '@/utils/authErrors';
 import { useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 
@@ -30,7 +31,7 @@ const ResetPassword = () => {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erreur', description: authErrorMessage(error), variant: 'destructive' });
     } else {
       toast({ title: 'Succès', description: 'Mot de passe mis à jour.' });
       navigate('/');
@@ -48,7 +49,7 @@ const ResetPassword = () => {
         <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border border-border bg-card p-6">
           <div>
             <Label htmlFor="new-password" className="flex items-center gap-2"><Lock className="w-4 h-4" /> Nouveau mot de passe</Label>
-            <Input id="new-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} className="bg-secondary border-border mt-1" />
+            <Input id="new-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={MIN_PASSWORD} className="bg-secondary border-border mt-1" />
           </div>
           <Button type="submit" className="w-full gradient-gold text-primary-foreground font-semibold" disabled={loading}>
             {loading ? 'Chargement...' : 'Mettre à jour'}

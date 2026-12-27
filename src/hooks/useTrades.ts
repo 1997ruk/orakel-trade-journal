@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Trade } from '@/types/trade';
 import { computeStats } from '@/utils/computeStats';
 import { getAllLocalTrades, recordLocalChange, type LocalTrade } from '@/services/indexedDB';
-import { startAutoSync, fullSync } from '@/services/syncService';
+import { startAutoSync, fullSync, onSyncStatusChange } from '@/services/syncService';
 
 function toTrade(lt: LocalTrade): Trade {
   return {
@@ -48,14 +48,16 @@ export function useTrades() {
 
     loadLocal();
 
-    const cleanup = startAutoSync(user.id);
-
-    // After sync completes, reload from IndexedDB
-    const interval = setInterval(loadLocal, 3000);
+    // Show what a sync brought, and what another tab may have changed in the meantime
+    const stopListening = onSyncStatusChange(({ state }) => { if (state !== 'syncing') void loadLocal(); });
+    const onVisible = () => { if (!document.hidden) void loadLocal(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const stopSync = startAutoSync(user.id);
 
     return () => {
-      cleanup();
-      clearInterval(interval);
+      stopSync();
+      stopListening();
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [user, loadLocal]);
 

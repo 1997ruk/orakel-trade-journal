@@ -18,7 +18,7 @@ const Privacy = () => (
     <ul>
       <li><strong>Votre compte</strong> : votre adresse e-mail et votre mot de passe, conservé sous une forme chiffrée que personne ne peut lire.</li>
       <li><strong>Votre journal</strong> : les trades que vous saisissez, vos notes, vos émotions, vos tags, vos objectifs et les captures d'écran que vous ajoutez.</li>
-      <li><strong>Vos paiements</strong>, si vous prenez un accès Premium sur le site : l'opérateur, le numéro Mobile Money utilisé, la référence de la transaction, le montant et la date. L'application Android distribuée par Google Play ne propose aucun paiement.</li>
+      <li><strong>Vos paiements</strong>, si vous prenez un accès Premium sur le site : l'opérateur, le numéro Mobile Money utilisé, la référence de la transaction, le montant et la date. Dans l'application Android, les paiements passent par Google Play : nous recevons la référence de l'achat, jamais vos moyens de paiement.</li>
     </ul>
     <p>
       L'application ne demande ni votre position, ni vos contacts, ni l'accès à votre compte de courtage. Elle ne passe

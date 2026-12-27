@@ -1,5 +1,8 @@
 project_id = "hxwkwnbreriqxidamrix"
 
-# The function checks the caller itself
+# These functions check the caller themselves
 [functions.notify-payment]
+verify_jwt = false
+
+[functions.verify-play-purchase]
 verify_jwt = false

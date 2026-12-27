@@ -39,7 +39,7 @@ async function logoAsPng(): Promise<string | null> {
 }
 
 export async function exportJournalPdf(trades: Trade[], stats: TradeStats) {
-  const doc = new jsPDF({ orientation: 'landscape' });
+  const doc = new jsPDF({ orientation: 'landscape', compress: true });
   const pageWidth = doc.internal.pageSize.getWidth();
   const gold = [212, 175, 55] as const;
   const dark = [24, 24, 27] as const;

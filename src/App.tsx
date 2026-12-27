@@ -9,7 +9,7 @@ import InstallPWA from "./components/InstallPWA";
 import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
 import { isNativeApp } from "./lib/nativeApp";
-import { DELETE_ACCOUNT_PATH, OLD_HOST, PRIVACY_PATH } from "./lib/site";
+import { DELETE_ACCOUNT_PATH, HELP_PATH, OLD_HOST, PRIVACY_PATH } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
 const Index = lazy(() => import("./pages/Index"));
@@ -17,6 +17,7 @@ const TradesInfo = lazy(() => import("./pages/TradesInfo"));
 const StatsInfo = lazy(() => import("./pages/StatsInfo"));
 const Admin = lazy(() => import("./pages/Admin"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Help = lazy(() => import("./pages/Help"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -56,6 +57,7 @@ const App = () => (
             <Route path="/stats" element={<StatsInfo />} />
             <Route path="/login" element={<AuthRoute><Auth /></AuthRoute>} />
             <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
+            <Route path={HELP_PATH} element={<Help />} />
             <Route path={PRIVACY_PATH} element={<Privacy />} />
             <Route path={DELETE_ACCOUNT_PATH} element={<DeleteAccount />} />
             <Route path="/reset-password" element={<ResetPassword />} />

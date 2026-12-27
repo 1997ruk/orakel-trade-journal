@@ -5,8 +5,8 @@ import { SITE_URL } from '@/lib/site';
 /**
  * True in the Android app, false on the site.
  *
- * The app sells nothing: Google Play forbids selling access to tools in any other way than its
- * own billing. People sign in and use what their account already opens.
+ * Google Play forbids selling access to tools in any other way than its own billing: the app must
+ * never mention Mobile Money, nor lead to it. What it sells goes through src/services/playBilling.ts.
  */
 export const isNativeApp = () => Capacitor.isNativePlatform();
 

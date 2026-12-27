@@ -13,5 +13,6 @@ export const PUBLISHER = 'Orakel Trading Academy';
 /** Where people write about their data. Google Play requires one. */
 export const CONTACT_EMAIL = 'rubenkabeya44@gmail.com';
 
+export const HELP_PATH = '/aide';
 export const PRIVACY_PATH = '/confidentialite';
 export const DELETE_ACCOUNT_PATH = '/supprimer-mon-compte';

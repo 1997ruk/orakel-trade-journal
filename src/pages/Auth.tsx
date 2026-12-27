@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { isNativeApp } from '@/lib/nativeApp';
-import { PRIVACY_PATH, SITE_URL } from '@/lib/site';
+import { HELP_PATH, PRIVACY_PATH, SITE_URL } from '@/lib/site';
 import { Mail, Lock, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { authErrorMessage, MIN_PASSWORD } from '@/utils/authErrors';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -28,7 +29,7 @@ const Auth = () => {
       const { error } = await resetPassword(email);
       setLoading(false);
       if (error) {
-        toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
+        toast({ title: 'Erreur', description: authErrorMessage(error), variant: 'destructive' });
       } else {
         toast({ title: 'Email envoyé', description: 'Vérifiez votre boîte mail pour réinitialiser votre mot de passe.' });
         setShowReset(false);
@@ -40,7 +41,7 @@ const Auth = () => {
     setLoading(false);
 
     if (error) {
-      toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erreur', description: authErrorMessage(error), variant: 'destructive' });
     } else if (!isLogin) {
       toast({ title: 'Compte créé', description: 'Vérifiez votre email pour confirmer votre inscription.' });
     }
@@ -88,7 +89,7 @@ const Auth = () => {
                 onChange={e => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                minLength={6}
+                minLength={isLogin ? undefined : MIN_PASSWORD}
                 className="bg-secondary border-border mt-1"
               />
             </div>
@@ -114,6 +115,7 @@ const Auth = () => {
           </div>
         </form>
         <p className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+          <Link to={HELP_PATH} className="text-muted-foreground hover:text-foreground">Aide</Link>
           <Link to={PRIVACY_PATH} className="text-muted-foreground hover:text-foreground">Confidentialité</Link>
           {!isNativeApp() && <Link to="/" className="text-muted-foreground hover:text-foreground">← Retour à l'accueil</Link>}
         </p>

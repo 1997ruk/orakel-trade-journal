@@ -1,10 +1,8 @@
-import { lazy, Suspense, useState, useMemo } from 'react';
+import { lazy, Suspense, useState, useMemo, type ReactNode } from 'react';
 import { useTrades } from '@/hooks/useTrades';
 import { useAuth } from '@/hooks/useAuth';
 import Brand from '@/components/Brand';
 import StatCard from '@/components/StatCard';
-import PerformanceChart from '@/components/PerformanceChart';
-import WinrateChart from '@/components/WinrateChart';
 import TradeForm from '@/components/TradeForm';
 import TradeRow from '@/components/TradeRow';
 import { Link } from 'react-router-dom';
@@ -20,29 +18,37 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Plus, BarChart3, BookOpen, TrendingUp, Target, Shield,
   Activity, Award, AlertTriangle, Search, LogOut, FileDown,
-  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, ShieldCheck, CalendarDays, ExternalLink,
+  Flame, Frown, Zap, FlaskConical, CandlestickChart, Lock, ShieldCheck, CalendarDays, ExternalLink, CircleHelp,
 } from 'lucide-react';
 import SyncIndicator from '@/components/SyncIndicator';
 import TradeCalendar from '@/components/TradeCalendar';
 import { computeStats, filterByPeriod, type Period } from '@/utils/computeStats';
 import { formatDay, sortNewestFirst } from '@/utils/trades';
 import { computeAdvancedStats } from '@/utils/advancedStats';
-import { DrawdownChart, PerformanceBarChart, GainVsPieChart } from '@/components/AdvancedCharts';
 import { SETUPS, ACTIFS } from '@/types/trade';
 import DailyReminder from '@/components/DailyReminder';
+import Welcome from '@/components/Welcome';
 import WeeklyGoalsPanel from '@/components/WeeklyGoals';
 import { APP_VERSION } from '@/constants/version';
 import { useToast } from '@/hooks/use-toast';
 import { useAccess } from '@/hooks/useAccess';
-import PremiumGate from '@/components/PremiumGate';
-import type { PremiumTool } from '@/services/billing';
+import PremiumGate, { type Offer } from '@/components/PremiumGate';
+import { usePlayProduct } from '@/hooks/usePlayProduct';
+import { formatPrice, type PremiumTool } from '@/services/billing';
 import { isNativeApp } from '@/lib/nativeApp';
-import { DELETE_ACCOUNT_PATH, PRIVACY_PATH } from '@/lib/site';
+import { DELETE_ACCOUNT_PATH, HELP_PATH, PRIVACY_PATH } from '@/lib/site';
 
+// The drawing library is heavy: figures and trades are shown without waiting for it
+const PerformanceChart = lazy(() => import('@/components/PerformanceChart'));
+const WinrateChart = lazy(() => import('@/components/WinrateChart'));
+const DrawdownChart = lazy(() => import('@/components/AdvancedCharts').then(m => ({ default: m.DrawdownChart })));
+const PerformanceBarChart = lazy(() => import('@/components/AdvancedCharts').then(m => ({ default: m.PerformanceBarChart })));
+const GainVsPieChart = lazy(() => import('@/components/AdvancedCharts').then(m => ({ default: m.GainVsPieChart })));
 // Loaded when their tab is opened
 const BacktestLab = lazy(() => import('@/components/BacktestLab'));
 const MarketChart = lazy(() => import('@/components/MarketChart'));
 const SubscriptionDialog = lazy(() => import('@/components/SubscriptionDialog'));
+const PlaySubscriptionDialog = lazy(() => import('@/components/PlaySubscriptionDialog'));
 
 const PERIOD_LABELS: Record<Period, string> = {
   all: 'Tout',
@@ -50,6 +56,11 @@ const PERIOD_LABELS: Record<Period, string> = {
   month: 'Mois',
   quarter: 'Trimestre',
 };
+
+/** Keeps the room of the chart, so that the page does not jump when it arrives. */
+const ChartArea = ({ height, children }: { height: number; children: ReactNode }) => (
+  <Suspense fallback={<div style={{ height }} />}>{children}</Suspense>
+);
 
 const TabLoading = () => <p className="py-16 text-center text-muted-foreground">Chargement...</p>;
 
@@ -84,15 +95,21 @@ const Index = () => {
     setFormOpen(true);
   };
 
-  const subscribe = isNativeApp() ? undefined : () => setSubscribing(true);
+  // Google Play requires its own billing in the Android app: elsewhere, Mobile Money
+  const playProduct = usePlayProduct(user?.id, refreshAccess);
+  let offer: Offer | undefined;
+  if (playProduct) offer = { price: playProduct.priceString, method: 'Google Play' };
+  else if (access && !isNativeApp()) offer = { price: formatPrice(access.price, access.currency), method: 'Mobile Money' };
   const gate = (tool: PremiumTool) => ({
-    tool, access, state: stateOf(tool), onSubscribe: subscribe, onRetry: refreshAccess,
+    tool, access, offer, state: stateOf(tool), onSubscribe: () => setSubscribing(true), onRetry: refreshAccess,
   });
+
+  const closeSubscription = () => { setSubscribing(false); void refreshAccess(); };
 
   const pdfLocked = stateOf('pdf') === 'locked';
   const handleExport = async () => {
     if (pdfLocked) {
-      if (subscribe) subscribe();
+      if (offer) setSubscribing(true);
       else toast({ title: 'Export PDF : outil Premium', description: "Cet outil n'est pas ouvert sur votre compte." });
       return;
     }
@@ -161,7 +178,10 @@ const Index = () => {
               <Plus className="w-4 h-4" /> <span className="sr-only sm:not-sr-only">Nouveau Trade</span>
             </Button>
             <span className="hidden lg:inline text-xs text-muted-foreground font-mono">v{APP_VERSION}</span>
-            <Button variant="ghost" size="icon" onClick={handleSignOut} className="text-muted-foreground hover:text-foreground" title="Déconnexion" aria-label="Déconnexion">
+            <Button asChild variant="ghost" size="icon" className="w-8 sm:w-10 text-muted-foreground hover:text-foreground">
+              <Link to={HELP_PATH} title="Aide" aria-label="Aide"><CircleHelp className="w-4 h-4" /></Link>
+            </Button>
+            <Button variant="ghost" size="icon" onClick={handleSignOut} className="w-8 sm:w-10 text-muted-foreground hover:text-foreground" title="Déconnexion" aria-label="Déconnexion">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>
@@ -169,7 +189,9 @@ const Index = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-6">
-        <DailyReminder trades={trades} onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />
+        {trades.length === 0
+          ? <Welcome onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />
+          : <DailyReminder trades={trades} onAddTrade={() => { setEditTrade(undefined); setFormOpen(true); }} />}
 
         <Tabs defaultValue="dashboard" onValueChange={tab => { if (tab === 'market') setMarketOpened(true); }} className="space-y-6">
           <TabsList className="h-auto flex-wrap justify-start bg-secondary border border-border">
@@ -219,11 +241,11 @@ const Index = () => {
               <div className="md:col-span-3 grid md:grid-cols-3 gap-6">
                 <div className="md:col-span-2 rounded-lg border border-border bg-card p-5">
                   <h3 className="text-sm font-semibold text-muted-foreground mb-4">Courbe de Performance (R)</h3>
-                  <PerformanceChart trades={periodTrades} />
+                  <ChartArea height={300}><PerformanceChart trades={periodTrades} /></ChartArea>
                 </div>
                 <div className="rounded-lg border border-border bg-card p-5">
                   <h3 className="text-sm font-semibold text-muted-foreground mb-4">Répartition Gains/Pertes</h3>
-                  <WinrateChart trades={periodTrades} />
+                  <ChartArea height={200}><WinrateChart trades={periodTrades} /></ChartArea>
                   <div className="flex justify-center gap-6 mt-4">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full bg-profit" />
@@ -318,13 +340,13 @@ const Index = () => {
 
             <div className="rounded-lg border border-border bg-card p-5">
               <h3 className="text-sm font-semibold text-muted-foreground mb-4">Courbe de Drawdown</h3>
-              <DrawdownChart trades={trades} />
+              <ChartArea height={250}><DrawdownChart trades={trades} /></ChartArea>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Gain vs Perte (R)</h3>
-                <GainVsPieChart trades={trades} />
+                <ChartArea height={200}><GainVsPieChart trades={trades} /></ChartArea>
                 <div className="flex justify-center gap-6 mt-2">
                   <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-profit" /><span className="text-xs text-muted-foreground">Gains (+{stats.profitTotalR.toFixed(1)}R)</span></div>
                   <div className="flex items-center gap-2"><div className="w-3 h-3 rounded-full bg-loss" /><span className="text-xs text-muted-foreground">Pertes (-{stats.perteTotaleR.toFixed(1)}R)</span></div>
@@ -332,25 +354,25 @@ const Index = () => {
               </div>
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Performance par Setup</h3>
-                <PerformanceBarChart data={advanced.performanceBySetup} title="Setup" />
+                <ChartArea height={250}><PerformanceBarChart data={advanced.performanceBySetup} title="Setup" /></ChartArea>
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Performance par Actif</h3>
-                <PerformanceBarChart data={advanced.performanceByActif} title="Actif" />
+                <ChartArea height={250}><PerformanceBarChart data={advanced.performanceByActif} title="Actif" /></ChartArea>
               </div>
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Performance par Émotion</h3>
-                <PerformanceBarChart data={advanced.performanceByEmotion} title="Émotion" />
+                <ChartArea height={250}><PerformanceBarChart data={advanced.performanceByEmotion} title="Émotion" /></ChartArea>
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Performance par Jour</h3>
-                <PerformanceBarChart data={advanced.performanceByDay} title="Jour" />
+                <ChartArea height={250}><PerformanceBarChart data={advanced.performanceByDay} title="Jour" /></ChartArea>
               </div>
               <div className="rounded-lg border border-border bg-card p-5">
                 <h3 className="text-sm font-semibold text-muted-foreground mb-4">Meilleur Setup / Actif</h3>
@@ -385,6 +407,7 @@ const Index = () => {
 
       <footer className="border-t border-border">
         <div className="container mx-auto flex flex-wrap gap-x-4 gap-y-2 px-4 py-6 text-sm text-muted-foreground">
+          <Link to={HELP_PATH} className="hover:text-foreground">Aide</Link>
           <Link to={PRIVACY_PATH} className="hover:text-foreground">Confidentialité</Link>
           <Link to={DELETE_ACCOUNT_PATH} className="hover:text-foreground">Supprimer mon compte</Link>
         </div>
@@ -399,9 +422,11 @@ const Index = () => {
         initialData={editTrade}
       />
 
-      {subscribing && user && access && (
+      {subscribing && user && access && offer && (
         <Suspense fallback={null}>
-          <SubscriptionDialog userId={user.id} access={access} onClose={() => { setSubscribing(false); void refreshAccess(); }} />
+          {playProduct
+            ? <PlaySubscriptionDialog userId={user.id} access={access} product={playProduct} onClose={closeSubscription} />
+            : <SubscriptionDialog userId={user.id} access={access} onClose={closeSubscription} />}
         </Suspense>
       )}
 

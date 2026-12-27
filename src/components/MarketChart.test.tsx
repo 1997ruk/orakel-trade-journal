@@ -10,7 +10,7 @@ const setFullscreen = (element: Element | null) => {
 const page = document.documentElement;
 const click = (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 const isExpanded = () => screen.queryByRole('button', { name: 'Quitter le plein écran' }) !== null;
-const widget = () => document.querySelector('.tradingview-widget-container')!;
+const widget = () => document.querySelector('iframe')!;
 
 beforeEach(() => {
   fullscreenElement = null;
@@ -23,7 +23,7 @@ afterEach(() => { cleanup(); localStorage.clear(); });
 describe('full screen', () => {
   it('opens and closes without loading the chart again', async () => {
     render(<MarketChart />);
-    const script = widget().querySelector('script');
+    const chart = widget();
     await click('Plein écran');
     expect(page.requestFullscreen).toHaveBeenCalled();
     expect(document.body.style.overflow).toBe('hidden');
@@ -31,7 +31,7 @@ describe('full screen', () => {
     expect(document.exitFullscreen).toHaveBeenCalled();
     expect(isExpanded()).toBe(false);
     expect(document.body.style.overflow).toBe('');
-    expect(widget().querySelector('script')).toBe(script);
+    expect(widget()).toBe(chart);
   });
 
   it('closes when the browser leaves full screen', async () => {
@@ -63,8 +63,8 @@ describe('full screen', () => {
 });
 
 describe('markets', () => {
-  const charts = () => [...document.querySelectorAll('.tradingview-widget-container')];
-  const symbolOf = (chart: Element) => JSON.parse(chart.querySelector('script')!.innerHTML).symbol;
+  const charts = () => [...document.querySelectorAll('iframe')];
+  const symbolOf = (chart: HTMLIFrameElement) => JSON.parse(decodeURIComponent(new URL(chart.src).hash.slice(1))).symbol;
   const shown = () => charts().filter(c => !c.parentElement!.hidden).map(symbolOf);
   const add = async (symbol: string) => {
     await click('Ajouter un marché');
@@ -78,7 +78,6 @@ describe('markets', () => {
     await add('eur/gbp');
     expect(shown()).toEqual(['EURGBP']);
     expect(charts()).toContain(first);
-    expect(first.querySelector('script')).not.toBeNull();
   });
 
   it('loads only a few charts at once', async () => {
@@ -110,5 +109,17 @@ describe('markets', () => {
     localStorage.setItem('orakel:markets', '{"added":[3,"<x>"],"current":"NOPE"}');
     render(<MarketChart />);
     expect(shown()).toEqual(['BINANCE:BTCUSDT']);
+  });
+});
+
+describe('without a network', () => {
+  it('waits for it instead of staying on an error page', () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    render(<MarketChart />);
+    expect(screen.getByRole('alert')).toHaveTextContent('demandent une connexion');
+    expect(document.querySelector('iframe')).toBeNull();
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(document.querySelector('iframe')).not.toBeNull();
+    onLine.mockRestore();
   });
 });

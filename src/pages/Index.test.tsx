@@ -6,8 +6,9 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Trade } from '@/types/trade';
 import Index from './Index';
 
-const { addTrade, updateTrade, deleteTrade, trades, createSignedUrl, rpc } = vi.hoisted(() => ({
+const { addTrade, updateTrade, deleteTrade, trades, createSignedUrl, rpc, billing } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  billing: { isBillingSupported: vi.fn(), getProduct: vi.fn(), getPurchases: vi.fn() },
   addTrade: vi.fn(),
   updateTrade: vi.fn(),
   deleteTrade: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'alice' }, sig
 vi.mock('@/hooks/useWeeklyGoals', () => ({
   useWeeklyGoals: () => ({ goals: { trades_target: 5, winrate_target: 60, r_target: 3 }, saveGoals: vi.fn() }),
 }));
+vi.mock('@capgo/native-purchases', () => ({ NativePurchases: billing, PURCHASE_TYPE: { INAPP: 'inapp' } }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { storage: { from: () => ({ createSignedUrl }) }, rpc },
 }));
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' } });
+  billing.isBillingSupported.mockResolvedValue({ isBillingSupported: false });
   createSignedUrl.mockResolvedValue({ data: { signedUrl: 'https://signed/1.png' } });
   trades.splice(0, trades.length, gold, euro);
 });
@@ -202,16 +205,43 @@ describe('premium tools', () => {
   });
 });
 
+describe('premium in the Android app, once Google Play sells it', () => {
+  it('shows the price of Google Play, never Mobile Money', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    billing.isBillingSupported.mockResolvedValue({ isBillingSupported: true });
+    billing.getProduct.mockResolvedValue({ product: { priceString: '4,99 $US' } });
+    billing.getPurchases.mockResolvedValue({ purchases: [] });
+    rpc.mockResolvedValue({
+      data: { enabled: true, is_admin: false, expires_at: null, price: 5, currency: 'USD', days: 30, tools: ['stats'] }, error: null,
+    });
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Statistiques' }), { button: 0 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Débloquer pour 4,99 $US' }));
+    expect(await screen.findByRole('button', { name: 'Payer 4,99 $US avec Google Play' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/Mobile Money|M-Pesa/);
+  });
+});
+
+describe('a new user', () => {
+  it('is welcomed instead of being told that a trade is missing', () => {
+    trades.length = 0;
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /Comment ça marche/ })).toHaveAttribute('href', '/aide');
+    click('Mon premier trade');
+    expect(dialog().getByText('Nouveau Trade')).toBeInTheDocument();
+  });
+});
+
 describe('live markets', () => {
   it('stay loaded behind the other tabs, so that drawings are not lost', async () => {
     render(<MemoryRouter><Index /></MemoryRouter>);
     const openTab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
-    expect(document.querySelector('.tradingview-widget-container')).toBeNull();
+    expect(document.querySelector('iframe')).toBeNull();
     openTab('Marchés');
-    await waitFor(() => expect(document.querySelector('.tradingview-widget-container')).not.toBeNull());
-    const chart = document.querySelector('.tradingview-widget-container');
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    const chart = document.querySelector('iframe');
     expect(screen.getByRole('link', { name: /Investing\.com/ })).toHaveAttribute('href', 'https://fr.investing.com/economic-calendar/');
     openTab('Journal');
-    expect(document.querySelector('.tradingview-widget-container')).toBe(chart);
+    expect(document.querySelector('iframe')).toBe(chart);
   });
 });

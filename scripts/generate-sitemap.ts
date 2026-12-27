@@ -17,6 +17,7 @@ const entries: SitemapEntry[] = [
   { path: "/trades", changefreq: "monthly", priority: "0.8" },
   { path: "/stats", changefreq: "monthly", priority: "0.8" },
   { path: "/login", changefreq: "monthly", priority: "0.5" },
+  { path: "/aide", changefreq: "monthly", priority: "0.6" },
   { path: "/confidentialite", changefreq: "yearly", priority: "0.3" },
   { path: "/supprimer-mon-compte", changefreq: "yearly", priority: "0.3" },
 ]

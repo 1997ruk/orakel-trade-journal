@@ -3,11 +3,12 @@ import { Link, Navigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { authErrorMessage, MIN_PASSWORD } from '@/utils/authErrors';
 import Brand from '@/components/Brand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DELETE_ACCOUNT_PATH, PRIVACY_PATH, SITE_URL } from '@/lib/site';
+import { DELETE_ACCOUNT_PATH, HELP_PATH, PRIVACY_PATH, SITE_URL } from '@/lib/site';
 import { Mail, Lock, Target, Shield, LineChart, WifiOff } from 'lucide-react';
 
 const Landing = () => {
@@ -25,7 +26,7 @@ const Landing = () => {
     const { error } = await signUp(email, password);
     setSubmitting(false);
     if (error) {
-      toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erreur', description: authErrorMessage(error), variant: 'destructive' });
     } else {
       toast({ title: 'Compte créé', description: 'Vérifiez votre email pour confirmer votre inscription.' });
     }
@@ -96,7 +97,7 @@ const Landing = () => {
               </div>
               <div>
                 <Label htmlFor="signup-password" className="flex items-center gap-2"><Lock className="w-4 h-4" /> Mot de passe</Label>
-                <Input id="signup-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} className="bg-secondary border-border mt-1" />
+                <Input id="signup-password" autoComplete="new-password" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" required minLength={MIN_PASSWORD} className="bg-secondary border-border mt-1" />
               </div>
               <Button type="submit" disabled={submitting} className="w-full gradient-gold text-primary-foreground font-semibold">
                 {submitting ? 'Création...' : "S'inscrire gratuitement"}
@@ -117,6 +118,7 @@ const Landing = () => {
           <Link to="/trades" className="hover:text-foreground">Journal de trades</Link>
           <Link to="/stats" className="hover:text-foreground">Statistiques</Link>
           <Link to="/login" className="hover:text-foreground">Connexion</Link>
+          <Link to={HELP_PATH} className="hover:text-foreground">Aide</Link>
           <Link to={PRIVACY_PATH} className="hover:text-foreground">Confidentialité</Link>
           <Link to={DELETE_ACCOUNT_PATH} className="hover:text-foreground">Supprimer mon compte</Link>
         </div>

@@ -7,7 +7,8 @@ les trades qu'elles montrent sont fictifs.
 
 - **Langue** : français (fr-FR)
 - **Nom** (30 caractères au plus) : `Orakel Journal`
-- **Type** : application, gratuite. **Catégorie** : Finance
+- **Type** : application, gratuite. **Catégorie** : Finance. Déclarer des achats intégrés seulement une fois
+  la vente ouverte : voir [`../README.md`](../README.md)
 - **E-mail de contact** : `rubenkabeya44@gmail.com`
 - **Icône** : `icone-512.png`. **Bannière** : `banniere-1024x500.png`. **Téléphone** : `1-` à `5-`
 
@@ -34,6 +35,10 @@ VOTRE TABLEAU DE BORD
 • Courbe de performance par semaine, mois ou trimestre
 • Calendrier des gains et des pertes
 • Objectifs de la semaine : nombre de trades, winrate et R
+
+GRAPHIQUES EN DIRECT ET AIDE
+• Graphiques TradingView : devises, or, indices et cryptomonnaies, avec outils de dessin
+• Un guide clair pour débuter et comprendre chaque chiffre
 
 MÊME HORS CONNEXION
 Ajoutez un trade sans réseau : il est envoyé dès que la connexion revient. Votre journal est le même sur téléphone et sur ordinateur.
@@ -69,5 +74,6 @@ Orakel Journal ne passe aucun ordre, ne gère pas d'argent et ne donne pas de co
 | Autres informations financières (les trades saisis) | Oui | Fonctionnement de l'application |
 | Photos (captures d'écran ajoutées) | Non | Fonctionnement de l'application |
 | Autre contenu généré par l'utilisateur (notes, objectifs) | Non | Fonctionnement de l'application |
+| Historique des achats (une fois la vente ouverte) | Non | Fonctionnement de l'application |
 
 Ces réponses et la page de confidentialité doivent dire la même chose : si l'app change, corriger les deux.
