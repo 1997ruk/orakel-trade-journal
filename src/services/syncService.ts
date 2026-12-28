@@ -12,7 +12,7 @@ import {
   type PendingOperation,
 } from './indexedDB';
 
-export type SyncState = 'offline' | 'syncing' | 'synced' | 'error';
+export type SyncState = 'offline' | 'syncing' | 'synced' | 'error' | 'auth-required';
 
 export interface SyncStatusInfo {
   state: SyncState;
@@ -67,7 +67,12 @@ function assertOk({ error, status }: { error: { message: string } | null; status
  */
 async function assertSession(userId: string) {
   const { data: { session }, error } = await supabase.auth.getSession();
-  if (session?.user.id !== userId) throw error ?? new Error('No active session for this account');
+  if (error) throw error;
+  if (session?.user.id !== userId) throw new SessionRequiredError();
+}
+
+class SessionRequiredError extends Error {
+  constructor() { super('No active session for this account'); }
 }
 
 // --- Sync ---
@@ -104,15 +109,20 @@ async function runSync(userId: string) {
     await publish('offline', userId);
     return;
   }
-  await publish('syncing', userId);
   try {
+    await assertSession(userId);
+    await publish('syncing', userId);
     const allAccepted = await pushPendingOps(userId);
     await pullTrades(userId);
     await syncWeeklyGoals(userId);
     await publish(allAccepted ? 'synced' : 'error', userId);
   } catch (err) {
-    console.error('Sync failed', err);
-    await publish(navigator.onLine ? 'error' : 'offline', userId);
+    const needsSession = err instanceof SessionRequiredError ||
+      (err instanceof SyncError && err.status === 401) ||
+      (typeof err === 'object' && err !== null && 'code' in err &&
+        ['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found'].includes(String(err.code)));
+    if (!needsSession) console.error('Sync failed', err);
+    await publish(!navigator.onLine ? 'offline' : needsSession ? 'auth-required' : 'error', userId);
   }
 }
 
@@ -207,8 +217,9 @@ async function fetchAllTrades(userId: string): Promise<LocalTrade[]> {
   }
 }
 
-export function startAutoSync(userId: string) {
-  const sync = () => { void fullSync(userId); };
+export function startAutoSync(userId: string, sessionReady = true) {
+  let stopped = false;
+  const sync = () => { if (!stopped) void fullSync(userId); };
   const onOffline = () => { void publish('offline', userId); };
   window.addEventListener('online', sync);
   window.addEventListener('offline', onOffline);
@@ -217,6 +228,19 @@ export function startAutoSync(userId: string) {
   // After a failure, try again soon, then less and less often. This also covers coming back
   // online with an expired session, which Supabase does not renew right away.
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let authRetry: ReturnType<typeof setTimeout> | undefined;
+  // Defer outside the auth callback: getSession uses the same auth lock.
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user.id === userId) {
+      clearTimeout(authRetry);
+      authRetry = setTimeout(sync, 0);
+    }
+    if (event === 'SIGNED_OUT') {
+      clearTimeout(retry);
+      clearTimeout(authRetry);
+      void publish(navigator.onLine ? 'auth-required' : 'offline', userId);
+    }
+  });
   let retryDelay = FIRST_RETRY_MS;
   const stopListening = onSyncStatusChange(({ state }) => {
     clearTimeout(retry);
@@ -227,13 +251,17 @@ export function startAutoSync(userId: string) {
     }
   });
 
-  sync();
+  if (sessionReady || !navigator.onLine) sync();
+  else void publish('auth-required', userId);
 
   return () => {
+    stopped = true;
     window.removeEventListener('online', sync);
     window.removeEventListener('offline', onOffline);
     clearInterval(interval);
     clearTimeout(retry);
+    clearTimeout(authRetry);
+    subscription.unsubscribe();
     stopListening();
   };
 }

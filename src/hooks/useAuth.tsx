@@ -12,6 +12,8 @@ export type AuthUser = Pick<User, 'id' | 'email'>;
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  /** The displayed local account also has a usable server session. */
+  sessionReady: boolean;
   signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
@@ -48,6 +50,7 @@ function forgetStoredSession() {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
 
   const showUser = useCallback((next: AuthUser | null) => {
     // Keep the same object for the same account: a renewed token must not restart the sync
@@ -68,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Also null when an expired session cannot be renewed offline: getSession() tells them apart
       if (event === 'INITIAL_SESSION') return;
       settled = true;
+      setSessionReady(!!session);
       setAccount(session?.user ?? null);
     });
 
@@ -75,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ({ data: { session }, error }) => {
         if (settled) return;
         settled = true;
+        setSessionReady(!!session && !error);
         if (!session && isAuthRetryableFetchError(error)) showUser(readLastUser());
         else setAccount(session?.user ?? null);
       },
@@ -123,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!revoked) forgetStoredSession();
     const unsynced = user ? await purgeLocalData(user.id) : 0;
     forgetCachedAccess();
+    setSessionReady(false);
     setAccount(null);
     return { unsynced };
   }, [user, setAccount]);
@@ -134,12 +140,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetCachedAccess();
     await supabase.auth.signOut({ scope: 'local' });
     forgetStoredSession();
+    setSessionReady(false);
     setAccount(null);
   }, [user, setAccount]);
 
   const value = useMemo(
-    () => ({ user, loading, signUp, signIn, resetPassword, signOut, deleteAccount }),
-    [user, loading, signUp, signIn, resetPassword, signOut, deleteAccount],
+    () => ({ user, loading, sessionReady, signUp, signIn, resetPassword, signOut, deleteAccount }),
+    [user, loading, sessionReady, signUp, signIn, resetPassword, signOut, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

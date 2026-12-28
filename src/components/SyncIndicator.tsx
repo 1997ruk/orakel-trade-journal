@@ -3,6 +3,11 @@ import { WifiOff, RefreshCw, Check, AlertCircle } from 'lucide-react';
 import { getSyncStatus, onSyncStatusChange, type SyncState } from '@/services/syncService';
 
 const config: Record<SyncState, { icon: React.ReactNode; label: string; className: string }> = {
+  'auth-required': {
+    icon: <AlertCircle className="w-3.5 h-3.5" />,
+    label: 'Connexion requise',
+    className: 'bg-muted text-muted-foreground',
+  },
   offline: {
     icon: <WifiOff className="w-3.5 h-3.5" />,
     label: 'Hors ligne',

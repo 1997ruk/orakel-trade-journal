@@ -8,13 +8,13 @@ export type ToolState = 'open' | 'locked' | 'checking' | 'unknown';
 
 /** What the signed-in user has paid for. */
 export function useAccess() {
-  const { user } = useAuth();
+  const { user, sessionReady } = useAuth();
   const userId = user?.id;
   const [access, setAccess] = useState<Access | null>(() => (userId ? readCachedAccess(userId) : null));
   const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || sessionReady === false) return;
     try {
       setAccess(await fetchAccess(userId));
       setFailed(false);
@@ -22,7 +22,7 @@ export function useAccess() {
       console.error('Access check failed', err); // keep what is known, for instance offline
       setFailed(true);
     }
-  }, [userId]);
+  }, [userId, sessionReady]);
 
   // A payment is approved from another device: look again when the user comes back
   useEffect(() => {

@@ -31,7 +31,7 @@ function toTrade(lt: LocalTrade): Trade {
 }
 
 export function useTrades() {
-  const { user } = useAuth();
+  const { user, sessionReady } = useAuth();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -52,14 +52,14 @@ export function useTrades() {
     const stopListening = onSyncStatusChange(({ state }) => { if (state !== 'syncing') void loadLocal(); });
     const onVisible = () => { if (!document.hidden) void loadLocal(); };
     document.addEventListener('visibilitychange', onVisible);
-    const stopSync = startAutoSync(user.id);
+    const stopSync = startAutoSync(user.id, sessionReady);
 
     return () => {
       stopSync();
       stopListening();
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [user, loadLocal]);
+  }, [user, sessionReady, loadLocal]);
 
   const addTrade = useCallback(async (trade: Omit<Trade, 'id'>) => {
     if (!user) return;

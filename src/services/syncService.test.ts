@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { server, storeSession } from '@/test/fakeSupabase';
+import { AuthApiError } from '@supabase/supabase-js';
+import { server, storeSession, supabase } from '@/test/fakeSupabase';
 import {
   countUnsynced, getAllLocalTrades, getLocalGoals, getPendingOps, purgeLocalData, putLocalGoals,
   recordLocalChange, type LocalTrade, type PendingOperation,
@@ -160,6 +161,41 @@ describe('sending local changes', () => {
 });
 
 describe('automatic sync', () => {
+  it('reports an invalid refresh token without deleting the local queue', async () => {
+    await add('waiting');
+    vi.spyOn(supabase.auth, 'getSession').mockResolvedValueOnce({
+      data: { session: null },
+      error: new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found'),
+    });
+    await fullSync(ALICE);
+    expect(getSyncStatus()).toEqual({ state: 'auth-required', pending: 1 });
+    expect(server.requests).toEqual([]);
+    expect(await localIds()).toEqual(['waiting']);
+    await fullSync(ALICE);
+    expect(getSyncStatus()).toEqual({ state: 'synced', pending: 0 });
+    expect(server.trades.has('waiting')).toBe(true);
+  });
+
+  it('keeps offline trades and goals, then resumes when the same account signs in', async () => {
+    setOnline(false);
+    await add('waiting');
+    await putLocalGoals({ user_id: ALICE, trades_target: 8, winrate_target: 70, r_target: 5, sync_status: 'pending', updated_at: 1 });
+    await fullSync(ALICE);
+    expect(getSyncStatus()).toEqual({ state: 'offline', pending: 2 });
+    localStorage.clear();
+    setOnline(true);
+    const stop = startAutoSync(ALICE, false);
+    try {
+      await vi.waitFor(() => expect(getSyncStatus()).toEqual({ state: 'auth-required', pending: 2 }));
+      expect(server.requests).toEqual([]);
+      expect(await localIds()).toEqual(['waiting']);
+      await supabase.auth.signInWithPassword({ email: 'alice@test.io', password: 'test-password' });
+      await vi.waitFor(() => expect(getSyncStatus()).toEqual({ state: 'synced', pending: 0 }));
+      expect(server.trades.has('waiting')).toBe(true);
+      expect(server.goals.get(ALICE)).toMatchObject({ trades_target: 8, winrate_target: 70, r_target: 5 });
+    } finally { stop(); }
+  });
+
   it('tries again by itself after a failure, then stops when the user leaves', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     try {
@@ -257,7 +293,7 @@ describe('refreshing from the server', () => {
     localStorage.clear();
     await fullSync(ALICE);
     expect(await localIds()).toEqual(['a']);
-    expect(getSyncStatus().state).toBe('error');
+    expect(getSyncStatus().state).toBe('auth-required');
   });
 });
 

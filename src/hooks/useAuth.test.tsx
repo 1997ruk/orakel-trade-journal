@@ -38,6 +38,7 @@ describe('opening the app', () => {
     const { result } = open();
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.user).toBeNull();
+    expect(result.current.sessionReady).toBe(false);
   });
 
   it('opens the journal offline with an expired session', async () => {
@@ -48,12 +49,14 @@ describe('opening the app', () => {
     const { result } = open();
     await waitFor(() => expect(result.current.user?.id).toBe('alice'), { timeout: 500 });
     expect(result.current.loading).toBe(false);
+    expect(result.current.sessionReady).toBe(false);
   });
 
   it('asks to sign in when the server ends the session', async () => {
     const { result } = await openSignedIn();
     await act(async () => { await supabase.auth.signOut(); });
     expect(result.current.user).toBeNull();
+    expect(result.current.sessionReady).toBe(false);
     expect(localStorage.getItem('orakel:last-user')).toBeNull();
   });
 
@@ -62,6 +65,20 @@ describe('opening the app', () => {
     const before = result.current.user;
     await act(async () => { await supabase.auth.refreshSession(); });
     expect(result.current.user).toBe(before);
+    expect(result.current.sessionReady).toBe(true);
+  });
+
+  it('marks the server session ready when the offline account reconnects', async () => {
+    (await openSignedIn()).unmount();
+    storeSession('alice', { expired: true });
+    setOnline(false);
+    const { result } = open();
+    await waitFor(() => expect(result.current.user?.id).toBe('alice'));
+    expect(result.current.sessionReady).toBe(false);
+    setOnline(true);
+    await act(async () => { await result.current.signIn('alice@test.io', 'test-password'); });
+    await waitFor(() => expect(result.current.sessionReady).toBe(true));
+    expect(result.current.user?.id).toBe('alice');
   });
 });
 
