@@ -57,6 +57,13 @@
       "when": 1798376244206,
       "tag": "0007_add_record_play_purchase_function",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798531190046,
+      "tag": "0008_add_online_payments_and_complete_online_payment",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,49 @@ export type Database = {
         }
         Relationships: []
       }
+      online_payments: {
+        Row: {
+          amount: number
+          checked_at: string | null
+          created_at: string
+          currency: string
+          days: number
+          id: string
+          method: string
+          phone: string
+          status: string
+          test: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          checked_at?: string | null
+          created_at?: string
+          currency: string
+          days: number
+          id?: string
+          method: string
+          phone?: string
+          status?: string
+          test: boolean
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          checked_at?: string | null
+          created_at?: string
+          currency?: string
+          days?: number
+          id?: string
+          method?: string
+          phone?: string
+          status?: string
+          test?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_accounts: {
         Row: {
           active: boolean
@@ -277,6 +320,7 @@ export type Database = {
     }
     Functions: {
       billing_overview: { Args: { p_timezone?: string }; Returns: Json }
+      complete_online_payment: { Args: { p_id: string }; Returns: undefined }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined
