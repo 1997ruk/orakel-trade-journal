@@ -10,6 +10,8 @@ import {
   billingError, fetchMyPayments, fetchPaymentAccounts, formatPrice, hasSubscription, PAYMENT_STATUS, submitPayment,
   type Access, type Payment, type PaymentAccount,
 } from '@/services/billing';
+import OnlinePayment from '@/components/OnlinePayment';
+import { fetchOnlineMode, type OnlineMode } from '@/services/onlinePayment';
 import { formatDay } from '@/utils/trades';
 
 interface SubscriptionDialogProps {
@@ -20,6 +22,8 @@ interface SubscriptionDialogProps {
 
 const SubscriptionDialog = ({ userId, access, onClose }: SubscriptionDialogProps) => {
   const { toast } = useToast();
+  const [online, setOnline] = useState<OnlineMode>('off');
+  const [following, setFollowing] = useState(false);
   const [accounts, setAccounts] = useState<PaymentAccount[] | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [operator, setOperator] = useState('');
@@ -43,6 +47,7 @@ const SubscriptionDialog = ({ userId, access, onClose }: SubscriptionDialogProps
   }, [userId]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void fetchOnlineMode().then(setOnline); }, []);
 
   const copy = async (value: string) => {
     try {
@@ -80,11 +85,19 @@ const SubscriptionDialog = ({ userId, access, onClose }: SubscriptionDialogProps
           <DialogDescription>
             {hasSubscription(access)
               ? `Votre accès est ouvert jusqu'au ${formatDay(access.expires_at!)}. Un nouveau paiement ajoute ${access.days} jours.`
-              : 'Paiement par Mobile Money, sans renouvellement automatique.'}
+              : `Paiement par ${online === 'off' ? '' : 'carte ou '}Mobile Money, sans renouvellement automatique.`}
           </DialogDescription>
         </DialogHeader>
 
-        {accounts && accounts.length > 0 && (
+        {online !== 'off' && (
+          <section className="space-y-3">
+            <h3 className="font-semibold">Payer en ligne : accès ouvert tout de suite</h3>
+            <OnlinePayment price={price} cards={access.currency === 'USD'} test={online === 'test'} onPaid={() => void load()} onFollow={setFollowing} />
+            {!following && accounts && accounts.length > 0 && <p className="border-t border-border pt-4 text-sm text-muted-foreground">Ou envoyez l'argent vous-même : votre accès s'ouvrira après vérification.</p>}
+          </section>
+        )}
+
+        {!following && accounts && accounts.length > 0 && (
           <>
             <section className="space-y-2">
               <h3 className="font-semibold">1. Envoyez {price} à l'un de ces numéros</h3>

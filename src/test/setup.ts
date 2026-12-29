@@ -21,3 +21,6 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+
+// Nor this one, which the server functions use
+AbortSignal.timeout ??= () => new AbortController().signal;

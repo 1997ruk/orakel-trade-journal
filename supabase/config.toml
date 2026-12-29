@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.verify-play-purchase]
 verify_jwt = false
+
+[functions.maishapay]
+verify_jwt = false

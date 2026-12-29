@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import NumberInput from '@/components/NumberInput';
+import OnlinePayment from '@/components/OnlinePayment';
 import { Card, LoadState } from '@/components/admin/shared';
 import { useAdminData } from '@/hooks/useAdminData';
 import {
-  fetchPaymentAccounts, OPERATORS, PREMIUM_TOOLS, saveBillingSettings, savePaymentAccount,
+  fetchPaymentAccounts, formatPrice, OPERATORS, PREMIUM_TOOLS, saveBillingSettings, savePaymentAccount,
   type Access, type PaymentAccount, type PremiumTool,
 } from '@/services/billing';
+import { fetchOnlineMode, type OnlineMode } from '@/services/onlinePayment';
 
 /** What is sold, at what price, and where the money goes. */
 const Settings = ({ access, onChange }: { access: Access; onChange: () => void }) => {
@@ -40,10 +42,35 @@ const Settings = ({ access, onChange }: { access: Access; onChange: () => void }
         </div>
       </Card>
 
+      <OnlinePaymentCard access={access} />
+
       <Card title="Tarif et outils Premium">
         <SettingsForm access={access} onSave={settings => run(() => saveBillingSettings(settings), 'Tarif enregistré')} />
       </Card>
     </div>
+  );
+};
+
+const ONLINE_STATE: Record<OnlineMode, string> = {
+  off: "Pas encore branché : aucune clé MaishaPay n'est enregistrée sur le serveur, ou les deux clés ne vont pas ensemble.",
+  test: "En essai. Vous seul le voyez, aucun argent n'est débité et aucun accès n'est ouvert.",
+  live: 'Ouvert à vos clients. Leur accès Premium se débloque tout seul après le paiement.',
+};
+
+/** Paying online: whether it works, and a way to try it before customers see it. */
+const OnlinePaymentCard = ({ access }: { access: Access }) => {
+  const [mode, setMode] = useState<OnlineMode | null>(null);
+  useEffect(() => { void fetchOnlineMode().then(setMode); }, []);
+
+  return (
+    <Card title="Paiement en ligne (carte et Mobile Money)">
+      <p className="text-sm text-muted-foreground">{mode ? ONLINE_STATE[mode] : 'Chargement...'}</p>
+      {mode === 'test' && (
+        <div className="max-w-sm">
+          <OnlinePayment price={formatPrice(access.price, access.currency)} cards={access.currency === 'USD'} test onPaid={() => {}} />
+        </div>
+      )}
+    </Card>
   );
 };
 

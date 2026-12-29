@@ -34,6 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAccess } from '@/hooks/useAccess';
 import PremiumGate, { type Offer } from '@/components/PremiumGate';
 import { usePlayProduct } from '@/hooks/usePlayProduct';
+import { useOnlinePaymentReturn } from '@/hooks/useOnlinePaymentReturn';
 import { formatPrice, type PremiumTool } from '@/services/billing';
 import { isNativeApp } from '@/lib/nativeApp';
 import { DELETE_ACCOUNT_PATH, HELP_PATH, PRIVACY_PATH } from '@/lib/site';
@@ -97,6 +98,7 @@ const Index = () => {
 
   // Google Play requires its own billing in the Android app: elsewhere, Mobile Money
   const playProduct = usePlayProduct(user?.id, refreshAccess);
+  useOnlinePaymentReturn(user?.id, refreshAccess);
   let offer: Offer | undefined;
   if (playProduct) offer = { price: playProduct.priceString, method: 'Google Play' };
   else if (access && !isNativeApp()) offer = { price: formatPrice(access.price, access.currency), method: 'Mobile Money' };
