@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FileDown } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -9,9 +10,16 @@ import { Label } from '@/components/ui/label';
 import { Card, LoadState } from '@/components/admin/shared';
 import { useAdminData } from '@/hooks/useAdminData';
 import { formatPrice, listPayments, PAYMENT_STATUS, reviewPayment, type ReviewedPayment } from '@/services/billing';
-import { formatDay } from '@/utils/trades';
+import { toCsv } from '@/utils/csv';
+import { saveText } from '@/utils/saveFile';
+import { formatDay, todayISO } from '@/utils/trades';
 
 const describe = (p: ReviewedPayment) => `${formatPrice(p.amount, p.currency)} · ${p.operator} · ${p.reference}`;
+
+const paymentsToCsv = (payments: ReviewedPayment[]) => toCsv(
+  ['Date', 'E-mail', 'Opérateur', 'Téléphone', 'Référence', 'Montant', 'Devise', 'Jours', 'État', 'Note'],
+  payments.map(p => [formatDay(p.created_at, 'dd/MM/yyyy HH:mm'), p.email, p.operator, p.phone, p.reference, p.amount, p.currency, p.days, PAYMENT_STATUS[p.status]?.label, p.note]),
+);
 
 /** Checking the payments that customers have reported. */
 const Payments = ({ onChange }: { onChange: () => void }) => {
@@ -45,7 +53,10 @@ const Payments = ({ onChange }: { onChange: () => void }) => {
       </Card>
 
       {reviewed.length > 0 && (
-        <Card title="Historique">
+        <Card
+          title="Historique"
+          action={<Button variant="outline" onClick={() => void saveText(paymentsToCsv(payments), `orakel-paiements-${todayISO()}.csv`)} className="gap-2 rounded-full border-border"><FileDown className="h-4 w-4 text-gold" /> Excel</Button>}
+        >
           <ul className="divide-y divide-border text-sm">
             {reviewed.map(p => (
               <li key={p.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">

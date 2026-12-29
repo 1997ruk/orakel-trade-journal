@@ -13,13 +13,13 @@ interface InfoPageProps {
 
 /** A page of text, open to everyone. */
 const InfoPage = ({ title, description, path, children }: InfoPageProps) => (
-  <div className="min-h-screen bg-background">
+  <div className="min-h-screen">
     <Helmet>
       <title>{`${title} — Orakel Trading Journal`}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={SITE_URL + path} />
     </Helmet>
-    <header className="border-b border-border">
+    <header className="border-b border-border/60">
       <div className="container mx-auto px-4 py-4">
         <Link to="/" className="inline-block min-w-0"><Brand /></Link>
       </div>

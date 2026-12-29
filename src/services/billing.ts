@@ -24,6 +24,8 @@ export interface Access {
   tools: PremiumTool[];
   /** Payments waiting for the administrator. Always 0 for the others. */
   pending?: number;
+  /** Messages from users waiting for the administrator. */
+  messages?: number;
 }
 
 export type PaymentAccount = Tables<'payment_accounts'>;
@@ -88,6 +90,7 @@ const ERRORS: Record<string, string> = {
   unknown_operator: "Cet opérateur n'est plus disponible. Choisissez-en un autre.",
   already_reviewed: 'Ce paiement a déjà été traité.',
   invalid_days: 'La durée doit être comprise entre 1 et 3660 jours.',
+  code_exists: 'Ce code existe déjà. Choisissez-en un autre.',
 };
 
 /** What to tell the user when a request fails. */
@@ -137,8 +140,18 @@ export interface Overview {
   expiring: number;
   pending: number;
   currency: string;
+  // Missing until the database has been updated
+  messages?: number;
+  /** Accounts created in the last 30 days. */
+  joined?: number;
+  /** Accounts whose e-mail address was never confirmed. */
+  unconfirmed?: number;
+  /** People who signed in or noted a trade in the last 7 days. */
+  users?: number;
+  trades?: number;
+  trades_week?: number;
   /** The last six months, oldest first. */
-  months: { month: string; amount: number; payments: number }[];
+  months: { month: string; amount: number; payments: number; accounts?: number }[];
 }
 
 export async function fetchOverview(): Promise<Overview> {

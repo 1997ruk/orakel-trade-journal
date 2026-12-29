@@ -24,3 +24,6 @@ globalThis.ResizeObserver ??= class {
 
 // Nor this one, which the server functions use
 AbortSignal.timeout ??= () => new AbortController().signal;
+
+// jsdom does not scroll
+window.scrollTo = () => {};

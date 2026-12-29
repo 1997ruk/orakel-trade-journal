@@ -21,7 +21,7 @@ const isSomethingOpen = () =>
 export function goBack(canGoBack: boolean) {
   if (isSomethingOpen()) {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-  } else if (canGoBack && !['/dashboard', '/login'].includes(window.location.pathname)) {
+  } else if (canGoBack && !['/dashboard', '/login', '/inscription'].includes(window.location.pathname)) {
     window.history.back();
   } else {
     void App.minimizeApp();

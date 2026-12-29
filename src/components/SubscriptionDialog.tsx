@@ -11,6 +11,7 @@ import {
   type Access, type Payment, type PaymentAccount,
 } from '@/services/billing';
 import OnlinePayment from '@/components/OnlinePayment';
+import PromoCodeForm from '@/components/PromoCodeForm';
 import { fetchOnlineMode, type OnlineMode } from '@/services/onlinePayment';
 import { formatDay } from '@/utils/trades';
 
@@ -147,6 +148,8 @@ const SubscriptionDialog = ({ userId, access, onClose }: SubscriptionDialogProps
         {!accounts && !error && <p className="text-muted-foreground">Chargement...</p>}
         {error && <p role="alert" className="text-sm text-loss-light">{error}</p>}
         {error && !accounts && <Button variant="outline" className="border-border" onClick={load}>Réessayer</Button>}
+
+        {!following && <PromoCodeForm onDone={onClose} />}
 
         {payments.length > 0 && (
           <section className="space-y-2">

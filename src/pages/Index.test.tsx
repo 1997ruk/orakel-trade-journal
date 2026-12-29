@@ -72,7 +72,7 @@ describe('editing a trade', () => {
     expect(dialog().getByDisplayValue('Range')).toBeInTheDocument();
     fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
 
-    click('Nouveau Trade');
+    click('Nouveau trade');
     expect(numbers()).toEqual(['', '', '', '1', '0.01', '']);
     fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
     expect(addTrade).toHaveBeenCalledTimes(1);
@@ -107,7 +107,7 @@ describe('adding a trade', () => {
     try {
       render(<MemoryRouter><Index /></MemoryRouter>);
       vi.setSystemTime(new Date(2026, 11, 23, 0, 30));
-      click('Nouveau Trade');
+      click('Nouveau trade');
       expect(dialog().getByDisplayValue('2026-12-23')).toBeInTheDocument();
       fireEvent.click(dialog().getByRole('button', { name: 'Ajouter le trade' }));
       expect(addTrade).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-12-23', heure: null }));
@@ -125,7 +125,7 @@ describe('R multiple', () => {
 
   it('is calculated from the prices of a new trade', () => {
     render(<MemoryRouter><Index /></MemoryRouter>);
-    click('Nouveau Trade');
+    click('Nouveau trade');
     type(ENTRY, '1.085');
     type(STOP, '1.08');
     type(TARGET, '1.0975');
@@ -136,7 +136,7 @@ describe('R multiple', () => {
 
   it('keeps what was typed, and offers the calculation', () => {
     render(<MemoryRouter><Index /></MemoryRouter>);
-    click('Nouveau Trade');
+    click('Nouveau trade');
     type(R, '1.2');
     type(ENTRY, '100');
     type(STOP, '90');
@@ -199,6 +199,7 @@ describe('premium tools', () => {
   it('are neither for sale nor priced in the Android app', async () => {
     vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     await openStats();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Journal' }), { button: 0 });
     click('Export PDF');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.body).not.toHaveTextContent(/Débloquer|Mobile Money|\$|paiement/i);
@@ -219,6 +220,38 @@ describe('premium in the Android app, once Google Play sells it', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Débloquer pour 4,99 $US' }));
     expect(await screen.findByRole('button', { name: 'Payer 4,99 $US avec Google Play' })).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/Mobile Money|M-Pesa/);
+  });
+});
+
+describe('the journal', () => {
+  it('finds trades by the words of their notes, whatever the accents, and by result', () => {
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Journal' }), { button: 0 });
+    const shown = () => screen.queryAllByRole('button', { name: /^Ouvrir/ }).map(b => b.getAttribute('aria-label')!.split(' ')[1]);
+    expect(shown()).toEqual(['XAUUSD', 'EURUSD']);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'LECON h4' } });
+    expect(shown()).toEqual(['XAUUSD']);
+    click('Pertes');
+    expect(shown()).toEqual([]);
+    click('Effacer les filtres');
+    expect(shown()).toEqual(['XAUUSD', 'EURUSD']);
+  });
+});
+
+describe('the position calculator', () => {
+  it('fills a new trade with its figures, once', async () => {
+    render(<MemoryRouter><Index /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /^Taille de position/ }));
+    fireEvent.change(await screen.findByLabelText("Prix d'entrée"), { target: { value: '2645' } });
+    fireEvent.change(screen.getByLabelText('Stop loss'), { target: { value: '2650' } });
+    expect(dialog().getByText('0,02 lot')).toBeInTheDocument();
+    click('Noter ce trade');
+    await waitFor(() => expect(numbers()).toEqual(['2645', '2650', '', '1', '0.02', '']));
+    expect(dialog().getAllByRole('combobox').map(b => b.textContent)).toContain('Sell');
+
+    fireEvent.click(dialog().getByRole('button', { name: 'Annuler' }));
+    click('Nouveau trade');
+    expect(numbers()[0]).toBe('');
   });
 });
 

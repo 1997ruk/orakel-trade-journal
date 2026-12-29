@@ -39,9 +39,9 @@ const DailyReminder = ({ trades, onAddTrade }: DailyReminderProps) => {
   if (dismissed) return null;
 
   return (
-    <div className="bg-accent/20 border border-accent/40 rounded-xl p-4 flex items-center gap-3 animate-fade-in">
-      <div className="bg-accent/30 rounded-full p-2">
-        <Bell className="w-5 h-5 text-accent-foreground" />
+    <div className="panel !border-gold/40 p-4 flex items-center gap-3 animate-fade-in">
+      <div className="bg-gold/15 rounded-full p-2">
+        <Bell className="w-5 h-5 text-gold" />
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground">

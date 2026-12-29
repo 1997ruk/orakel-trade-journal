@@ -21,6 +21,8 @@ interface TradeFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (trade: Omit<Trade, 'id'>) => void;
   initialData?: Trade;
+  /** What a new trade starts with. */
+  draft?: Partial<Trade>;
 }
 
 const defaultForm = {
@@ -44,9 +46,9 @@ const defaultForm = {
   tags: [] as string[],
 };
 
-const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps) => {
+const TradeForm = ({ open, onOpenChange, onSubmit, initialData, draft }: TradeFormProps) => {
   const [form, setForm] = useState<typeof defaultForm>(
-    initialData ? { ...defaultForm, ...initialData, heure: initialData.heure ?? '', tags: initialData.tags || [] } : { ...defaultForm },
+    initialData ? { ...defaultForm, ...initialData, heure: initialData.heure ?? '', tags: initialData.tags || [] } : { ...defaultForm, ...draft, heure: '' },
   );
   const date = form.date ?? todayISO();
 
@@ -192,8 +194,8 @@ const TradeForm = ({ open, onOpenChange, onSubmit, initialData }: TradeFormProps
               <Select value={form.resultat} onValueChange={v => update('resultat', v as Resultat)}>
                 <SelectTrigger id="trade-result" className="bg-secondary border-border"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Gain">Gain ✅</SelectItem>
-                  <SelectItem value="Perte">Perte ❌</SelectItem>
+                  <SelectItem value="Gain">Gain</SelectItem>
+                  <SelectItem value="Perte">Perte</SelectItem>
                 </SelectContent>
               </Select>
             </div>

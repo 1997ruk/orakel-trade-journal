@@ -17,6 +17,8 @@ interface AuthContextValue {
   signUp: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   resetPassword: (email: string) => Promise<{ error: AuthError | null }>;
+  /** Sends the e-mail that confirms the address once more. */
+  resendConfirmation: (email: string) => Promise<{ error: AuthError | null }>;
   /** Signs out and clears this device. `unsynced` changes could not be sent and were kept. */
   signOut: () => Promise<{ unsynced: number }>;
   /** Deletes the account and all its data, here and on the server. Throws if it is refused. */
@@ -120,6 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   }, []);
 
+  const resendConfirmation = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${linkOrigin()}/login` } });
+    return { error };
+  }, []);
+
   const signOut = useCallback(async () => {
     // Last chance to send what is waiting, without holding the user back on a bad network
     if (user) await Promise.race([fullSync(user.id), new Promise(r => setTimeout(r, LAST_SYNC_MS))]);
@@ -145,8 +152,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, setAccount]);
 
   const value = useMemo(
-    () => ({ user, loading, sessionReady, signUp, signIn, resetPassword, signOut, deleteAccount }),
-    [user, loading, sessionReady, signUp, signIn, resetPassword, signOut, deleteAccount],
+    () => ({ user, loading, sessionReady, signUp, signIn, resetPassword, resendConfirmation, signOut, deleteAccount }),
+    [user, loading, sessionReady, signUp, signIn, resetPassword, resendConfirmation, signOut, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

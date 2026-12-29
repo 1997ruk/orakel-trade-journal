@@ -1,76 +1,97 @@
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
-import { Clock, Hourglass, Users, Wallet } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Activity, ArrowRight, CheckCircle2, CircleDashed, NotebookPen, TriangleAlert, UserPlus, Users, Wallet } from 'lucide-react';
+import MonthChart from '@/components/admin/MonthChart';
 import StatCard from '@/components/StatCard';
 import { Card, LoadState } from '@/components/admin/shared';
 import { useAdminData } from '@/hooks/useAdminData';
-import { fetchOverview, formatPrice } from '@/services/billing';
-import { fr } from 'date-fns/locale';
-import { format, parseISO } from 'date-fns';
+import { fetchOverview, fetchPaymentAccounts, formatPrice } from '@/services/billing';
+import { fetchOnlineMode, type OnlineMode } from '@/services/onlinePayment';
 
-/** The state of the business at a glance. */
-const Overview = () => {
-  const { data, failed, load } = useAdminData(fetchOverview);
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+const fetchAll = async () => {
+  const [overview, accounts] = await Promise.all([fetchOverview(), fetchPaymentAccounts()]);
+  return { ...overview, numbers: accounts.filter(a => a.active).length };
+};
+
+export type AdminTab = 'overview' | 'subscribers' | 'payments' | 'messages' | 'marketing' | 'settings';
+
+/** What needs the administrator, then the state of the business at a glance. */
+const Overview = ({ onOpen }: { onOpen: (tab: AdminTab) => void }) => {
+  const { data, failed, load } = useAdminData(fetchAll);
+  const [online, setOnline] = useState<OnlineMode | null>(null);
+  useEffect(() => { void fetchOnlineMode().then(setOnline); }, []);
   if (!data) return <LoadState failed={failed} onRetry={load} />;
 
   const money = (amount: number) => formatPrice(amount, data.currency);
-  const months = data.months.map(m => ({
-    ...m,
-    short: format(parseISO(`${m.month}-01`), 'MMM', { locale: fr }),
-    long: format(parseISO(`${m.month}-01`), 'MMMM yyyy', { locale: fr }),
-  }));
-  const current = months[months.length - 1];
-  const received = months.some(m => m.amount > 0);
+  const current = data.months[data.months.length - 1];
+  const messages = data.messages ?? 0;
+  const todo: [number, string, AdminTab][] = [
+    [data.pending, `${plural(data.pending, 'paiement')} à vérifier`, 'payments'],
+    [messages, `${plural(messages, 'message')} sans réponse`, 'messages'],
+    [data.expiring, `${plural(data.expiring, 'abonnement')} à relancer, fin sous 7 jours`, 'subscribers'],
+  ];
+  const waiting = todo.filter(([count]) => count > 0);
+  const share = data.accounts ? Math.round((data.active / data.accounts) * 100) : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Abonnés actifs" value={data.active} subtitle={`sur ${data.accounts} compte${data.accounts > 1 ? 's' : ''}`} icon={<Users className="w-5 h-5" />} />
-        <StatCard title="Expirent sous 7 jours" value={data.expiring} icon={<Hourglass className="w-5 h-5" />} />
-        <StatCard title="Paiements à vérifier" value={data.pending} icon={<Clock className="w-5 h-5" />} />
-        <StatCard title="Reçu ce mois" value={money(current.amount)} subtitle={`${current.payments} paiement${current.payments > 1 ? 's' : ''}`} icon={<Wallet className="w-5 h-5" />} />
+    <div className="space-y-5">
+      <Card title="À faire">
+        {waiting.length === 0 ? <p className="flex items-center gap-2 text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-profit" /> Rien n'attend votre réponse.</p> : (
+          <ul className="space-y-2">
+            {waiting.map(([, label, tab]) => (
+              <li key={tab}>
+                <button type="button" onClick={() => onOpen(tab)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-secondary px-4 py-3 text-left font-medium hover:text-gold">
+                  {label} <ArrowRight className="h-4 w-4 shrink-0 text-gold" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard title="Abonnés actifs" value={data.active} subtitle={`${share} % des ${plural(data.accounts, 'compte')}`} icon={<Users />} />
+        <StatCard title="Reçu ce mois" value={money(current.amount)} subtitle={plural(current.payments, 'paiement')} icon={<Wallet />} />
+        {data.users !== undefined && <StatCard title="Actifs sur 7 jours" value={data.users} subtitle={`${plural(data.trades_week ?? 0, 'trade')} noté${(data.trades_week ?? 0) > 1 ? 's' : ''}`} icon={<Activity />} />}
+        {data.joined !== undefined && <StatCard title="Nouveaux sur 30 jours" value={data.joined} subtitle={data.unconfirmed ? `${data.unconfirmed} sans e-mail confirmé` : undefined} icon={<UserPlus />} />}
       </div>
 
-      <Card title="Argent reçu par mois">
-        {!received ? (
-          <p className="text-muted-foreground">Aucun paiement validé sur les six derniers mois.</p>
-        ) : (
-          <>
-            <div role="img" aria-label={months.map(m => `${m.long} : ${money(m.amount)}`).join(', ')}>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={months} margin={{ top: 24, right: 8, left: 8, bottom: 0 }}>
-                  <XAxis dataKey="short" stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} tickLine={false} />
-                  <Tooltip
-                    cursor={{ fill: 'hsl(var(--muted))' }}
-                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                    labelStyle={{ color: 'hsl(var(--foreground))' }}
-                    itemStyle={{ color: 'hsl(var(--foreground))' }}
-                    labelFormatter={(_, rows) => rows?.[0]?.payload.long}
-                    formatter={(amount: number, _name, row) => [`${money(amount)} (${row.payload.payments} paiement${row.payload.payments > 1 ? 's' : ''})`, 'Reçu']}
-                  />
-                  <Bar dataKey="amount" fill="hsl(var(--gold))" maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                    <LabelList dataKey="amount" position="top" fill="hsl(var(--foreground))" fontSize={12} formatter={(v: number) => (v > 0 ? money(v).replace(/\s/g, '\u00a0') : '')} />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Voir en tableau</summary>
-              <table className="mt-3 w-full max-w-md">
-                <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-medium">Mois</th><th className="py-1 font-medium text-right">Paiements</th><th className="py-1 font-medium text-right">Reçu</th></tr></thead>
-                <tbody>
-                  {months.map(m => (
-                    <tr key={m.month} className="border-t border-border tabular-nums">
-                      <td className="py-1">{m.long}</td><td className="py-1 text-right">{m.payments}</td><td className="py-1 text-right">{money(m.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          </>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Argent reçu par mois">
+          <MonthChart name="Reçu" formatValue={money} empty="Aucun paiement validé sur les six derniers mois." data={data.months.map(m => ({ month: m.month, value: m.amount, detail: plural(m.payments, 'paiement') }))} />
+        </Card>
+        {current.accounts !== undefined && (
+          <Card title="Nouveaux comptes par mois">
+            <MonthChart name="Comptes" empty="Aucun compte créé sur les six derniers mois." data={data.months.map(m => ({ month: m.month, value: m.accounts ?? 0 }))} />
+          </Card>
         )}
+      </div>
+
+      <Card title="État des services">
+        <ul className="divide-y divide-border">
+          <Service state="ok" name="Base de données" text="Elle répond." />
+          <Service
+            state={data.numbers ? 'ok' : 'off'} name="Mobile Money, vérifié à la main"
+            text={data.numbers ? `${plural(data.numbers, 'numéro')} actif${data.numbers > 1 ? 's' : ''}.` : 'Aucun numéro actif : les outils Premium sont ouverts à tous.'}
+          />
+          <Service
+            state={online === 'live' ? 'ok' : online === 'test' ? 'warning' : 'off'} name="Paiement en ligne"
+            text={{ live: 'Ouvert à vos clients.', test: 'En essai : vous seul le voyez.', off: 'Pas encore branché.' }[online ?? 'off']}
+          />
+          {data.trades !== undefined && <li className="flex items-center gap-3 py-3"><NotebookPen className="h-5 w-5 shrink-0 text-muted-foreground" /><p>{plural(data.trades, 'trade')} <span className="text-muted-foreground">dans tous les journaux. Leur contenu ne vous est pas montré.</span></p></li>}
+        </ul>
       </Card>
     </div>
   );
 };
+
+const ICONS = {
+  ok: <CheckCircle2 className="h-5 w-5 shrink-0 text-profit" />,
+  warning: <TriangleAlert className="h-5 w-5 shrink-0 text-gold" />,
+  off: <CircleDashed className="h-5 w-5 shrink-0 text-muted-foreground" />,
+};
+const Service = ({ state, name, text }: { state: keyof typeof ICONS; name: string; text: string }) => (
+  <li className="flex items-center gap-3 py-3">{ICONS[state]}<p>{name} <span className="text-muted-foreground">· {text}</span></p></li>
+);
 
 export default Overview;

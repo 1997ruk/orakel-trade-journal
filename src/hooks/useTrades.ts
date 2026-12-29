@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Trade } from '@/types/trade';
 import { computeStats } from '@/utils/computeStats';
 import { getAllLocalTrades, recordLocalChange, type LocalTrade } from '@/services/indexedDB';
+import { supabase } from '@/integrations/supabase/client';
 import { startAutoSync, fullSync, onSyncStatusChange } from '@/services/syncService';
 
 function toTrade(lt: LocalTrade): Trade {
@@ -145,6 +146,7 @@ export function useTrades() {
 
   const deleteTrade = useCallback(async (id: string) => {
     if (!user) return;
+    const image = trades.find(t => t.id === id)?.imageUrl;
 
     await recordLocalChange({
       id: crypto.randomUUID(),
@@ -157,7 +159,9 @@ export function useTrades() {
     setTrades(prev => prev.filter(t => t.id !== id));
 
     fullSync(user.id).then(loadLocal);
-  }, [user, loadLocal]);
+    // Without a network, the image stays until the account is deleted
+    if (image) void supabase.storage.from('trade-screenshots').remove([image]);
+  }, [user, trades, loadLocal]);
 
   const stats = useMemo(() => computeStats(trades), [trades]);
 

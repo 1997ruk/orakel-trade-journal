@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import logoUrl from '@/assets/logo.svg';
 import { Trade, TradeStats } from '@/types/trade';
-import { savePdf } from './savePdf';
+import { savePdf } from './saveFile';
 import { formatDay, formatR, signedR, sortNewestFirst, todayISO } from './trades';
 
 /** One line of the journal table per trade, newest first. */

@@ -44,10 +44,10 @@ const WeeklyGoalsPanel = ({ trades }: Props) => {
   };
 
   return (
-    <Card className="bg-card border-border">
-      <CardHeader className="pb-3 flex flex-row items-center justify-between">
+    <Card>
+      <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
         <CardTitle className="text-base flex items-center gap-2">
-          <Target className="w-4 h-4 text-gold" /> Objectifs Hebdo
+          <Target className="w-4 h-4 text-gold" /> Objectifs de la semaine
         </CardTitle>
         <Popover open={editing} onOpenChange={(o) => { setEditing(o); if (o) setDraft(goals); }}>
           <PopoverTrigger asChild>
@@ -75,7 +75,7 @@ const WeeklyGoalsPanel = ({ trades }: Props) => {
           </PopoverContent>
         </Popover>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-5 pt-0">
         <GoalRow label="Trades" current={weekStats.total} target={goals.trades_target} pct={pctTrades} unit="" />
         <GoalRow label="Winrate" current={+weekStats.winrate.toFixed(1)} target={goals.winrate_target} pct={pctWinrate} unit="%" />
         <GoalRow label="Profit (R)" current={+weekStats.totalR.toFixed(2)} target={goals.r_target} pct={pctR} unit="R" />

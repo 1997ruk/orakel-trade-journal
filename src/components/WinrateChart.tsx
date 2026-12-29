@@ -17,7 +17,7 @@ const WinrateChart = ({ trades }: WinrateChartProps) => {
     ];
   }, [trades]);
 
-  const COLORS = ['hsl(142, 71%, 45%)', 'hsl(0, 84%, 60%)'];
+  const COLORS = ['hsl(var(--gain))', 'hsl(var(--loss-mark))'];
 
   if (data.length === 0) {
     return (
@@ -50,10 +50,10 @@ const WinrateChart = ({ trades }: WinrateChartProps) => {
           </Pie>
           <Tooltip
             contentStyle={{
-              backgroundColor: 'hsl(0, 0%, 10%)',
-              border: '1px solid hsl(0, 0%, 18%)',
+              backgroundColor: 'hsl(var(--popover))',
+              border: '1px solid hsl(var(--border))',
               borderRadius: '8px',
-              color: 'hsl(0, 0%, 95%)',
+              color: 'hsl(var(--foreground))',
             }}
           />
         </PieChart>

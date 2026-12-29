@@ -15,7 +15,7 @@ const chartUrl = (symbol: string) => `https://www.tradingview-widget.com/embed-w
   timezone: 'Etc/UTC',
   theme: 'dark',
   style: '1',
-  backgroundColor: 'rgba(18, 18, 18, 1)',
+  backgroundColor: 'rgba(23, 28, 36, 1)',
   gridColor: 'rgba(255, 255, 255, 0.06)',
   hide_side_toolbar: false,
   // Markets are chosen in our list, which remembers them

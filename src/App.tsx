@@ -9,7 +9,7 @@ import InstallPWA from "./components/InstallPWA";
 import MovedNotice from "./components/MovedNotice";
 import UpdatePrompt from "./components/UpdatePrompt";
 import { isNativeApp } from "./lib/nativeApp";
-import { DELETE_ACCOUNT_PATH, HELP_PATH, OLD_HOST, PRIVACY_PATH } from "./lib/site";
+import { DELETE_ACCOUNT_PATH, HELP_PATH, OLD_HOST, PRIVACY_PATH, SIGN_UP_PATH } from "./lib/site";
 
 // Loaded on demand, so that the home page stays light
 const Index = lazy(() => import("./pages/Index"));
@@ -56,6 +56,7 @@ const App = () => (
             <Route path="/trades" element={<TradesInfo />} />
             <Route path="/stats" element={<StatsInfo />} />
             <Route path="/login" element={<AuthRoute><Auth /></AuthRoute>} />
+            <Route path={SIGN_UP_PATH} element={<AuthRoute><Auth /></AuthRoute>} />
             <Route path="/auth" element={<AuthRoute><Auth /></AuthRoute>} />
             <Route path={HELP_PATH} element={<Help />} />
             <Route path={PRIVACY_PATH} element={<Privacy />} />

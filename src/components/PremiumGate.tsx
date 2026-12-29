@@ -33,11 +33,11 @@ const PremiumGate = ({ tool, state, access, offer, onSubscribe, onRetry, childre
   );
 
   if (state === 'locked' && access) return (
-    <div className="mx-auto max-w-lg rounded-lg border border-gold/40 bg-card p-6 sm:p-8 text-center space-y-4">
+    <div className="mx-auto max-w-lg panel !border-gold/40 p-6 sm:p-8 text-center space-y-4">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold/15">
         <Lock className="h-6 w-6 text-gold" />
       </div>
-      <h2 className="text-xl font-bold">{PREMIUM_TOOLS[tool]} : outil Premium</h2>
+      <h2 className="text-xl font-bold">{PREMIUM_TOOLS[tool]}{'\u00a0'}: outil Premium</h2>
       <p className="text-muted-foreground">
         {access.expires_at && `Votre accès s'est terminé le ${formatDay(access.expires_at)}. `}
         {offer

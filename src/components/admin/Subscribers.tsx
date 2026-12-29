@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { FileDown, Search } from 'lucide-react';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import NumberInput from '@/components/NumberInput';
 import { LoadState } from '@/components/admin/shared';
 import { useAdminData } from '@/hooks/useAdminData';
@@ -14,7 +15,9 @@ import {
   endSubscription, extendSubscription, formatPrice, listSubscribers, subscriberState,
   type Access, type Subscriber, type SubscriberState,
 } from '@/services/billing';
-import { formatDay } from '@/utils/trades';
+import { toCsv } from '@/utils/csv';
+import { saveText } from '@/utils/saveFile';
+import { formatDay, todayISO } from '@/utils/trades';
 
 const STATES: Record<SubscriberState, { label: string; className: string }> = {
   admin: { label: 'Administrateur', className: 'text-gold' },
@@ -23,6 +26,24 @@ const STATES: Record<SubscriberState, { label: string; className: string }> = {
   expired: { label: 'Expiré', className: 'text-loss-light' },
   none: { label: 'Sans abonnement', className: 'text-muted-foreground' },
 };
+
+type Sort = 'joined' | 'seen' | 'trades' | 'total';
+const SORTS: Record<Sort, string> = { joined: 'Derniers inscrits', seen: 'Derniers actifs', trades: 'Le plus de trades', total: 'Le plus payé' };
+const sortValue: Record<Sort, (s: Subscriber) => number> = {
+  joined: s => Date.parse(s.joined_at),
+  seen: s => (s.last_seen_at ? Date.parse(s.last_seen_at) : 0),
+  trades: s => s.trades ?? 0,
+  total: s => s.total,
+};
+
+/** The accounts shown, for a spreadsheet. */
+const subscribersToCsv = (list: Subscriber[]) => toCsv(
+  ['E-mail', 'État', 'Inscrit le', 'Accès jusqu\'au', 'Dernière activité', 'Trades', 'Paiements', 'Total payé', 'E-mail confirmé'],
+  list.map(s => [
+    s.email, STATES[subscriberState(s)].label, formatDay(s.joined_at), s.expires_at && formatDay(s.expires_at),
+    s.last_seen_at && formatDay(s.last_seen_at), s.trades, s.payments, s.total, s.confirmed === false ? 'Non' : 'Oui',
+  ]),
+);
 
 type Filter = 'all' | 'active' | 'expiring' | 'expired' | 'none';
 const FILTERS: Record<Filter, string> = {
@@ -37,29 +58,42 @@ const Subscribers = ({ access }: { access: Access }) => {
   const { data: subscribers, failed, load, run } = useAdminData(listSubscribers);
   const [filter, setFilter] = useState<Filter>('all');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort>('joined');
   const [change, setChange] = useState<{ subscriber: Subscriber; extend: boolean } | null>(null);
   const [days, setDays] = useState(access.days);
 
   if (!subscribers) return <LoadState failed={failed} onRetry={load} />;
 
-  const shown = subscribers.filter(s => matches(subscriberState(s), filter) && s.email.toLowerCase().includes(search.trim().toLowerCase()));
+  const shown = subscribers.filter(s => matches(subscriberState(s), filter) && s.email.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => sortValue[sort](b) - sortValue[sort](a));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input type="search" aria-label="Chercher un compte par e-mail" placeholder="Chercher un e-mail" value={search} onChange={e => setSearch(e.target.value)} className="pl-10 bg-secondary border-border" />
+          <Input type="search" aria-label="Chercher un compte par e-mail" placeholder="Chercher un e-mail" value={search} onChange={e => setSearch(e.target.value)} className="h-10 rounded-full border-border bg-card pl-10" />
         </div>
         <div role="group" aria-label="État de l'abonnement" className="flex flex-wrap gap-2">
           {(Object.keys(FILTERS) as Filter[]).map(f => (
             <Button
               key={f} size="sm" aria-pressed={filter === f} variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)}
-              className={filter === f ? 'gradient-gold text-primary-foreground' : 'border-border text-muted-foreground hover:text-foreground'}
+              className={filter === f ? 'rounded-full bg-secondary text-gold hover:bg-secondary' : 'rounded-full border-border text-muted-foreground hover:text-foreground'}
             >
               {FILTERS[f]}
             </Button>
           ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Select value={sort} onValueChange={v => setSort(v as Sort)}>
+          <SelectTrigger aria-label="Trier les comptes" className="h-10 w-auto gap-2 rounded-full border-border bg-transparent px-4"><SelectValue /></SelectTrigger>
+          <SelectContent>{(Object.keys(SORTS) as Sort[]).map(s => <SelectItem key={s} value={s}>{SORTS[s]}</SelectItem>)}</SelectContent>
+        </Select>
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          {shown.length} compte{shown.length > 1 ? 's' : ''}
+          <Button variant="outline" disabled={shown.length === 0} onClick={() => void saveText(subscribersToCsv(shown), `orakel-utilisateurs-${todayISO()}.csv`)} className="gap-2 rounded-full border-border text-foreground"><FileDown className="h-4 w-4 text-gold" /> Excel</Button>
         </div>
       </div>
 
@@ -68,7 +102,7 @@ const Subscribers = ({ access }: { access: Access }) => {
         {shown.map(s => {
           const state = subscriberState(s);
           return (
-            <li key={s.user_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+            <li key={s.user_id} className="flex flex-wrap items-center justify-between gap-3 panel p-4">
               <div className="min-w-0 text-sm">
                 <p className="font-semibold break-all">{s.email}</p>
                 <p className="text-muted-foreground">
@@ -77,6 +111,12 @@ const Subscribers = ({ access }: { access: Access }) => {
                   {s.payments > 0 && ` · ${s.payments} paiement${s.payments > 1 ? 's' : ''}, ${formatPrice(s.total, access.currency)}`}
                   {` · inscrit le ${formatDay(s.joined_at)}`}
                 </p>
+                {s.trades !== undefined && (
+                  <p className="text-muted-foreground">
+                    {s.trades} trade{s.trades > 1 ? 's' : ''} · {s.last_seen_at ? `vu le ${formatDay(s.last_seen_at)}` : 'jamais connecté'}
+                    {!s.confirmed && <span className="text-loss-light"> · e-mail non confirmé</span>}
+                  </p>
+                )}
               </div>
               {!s.is_admin && (
                 <div className="flex gap-2">

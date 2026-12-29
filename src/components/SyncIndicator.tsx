@@ -16,7 +16,7 @@ const config: Record<SyncState, { icon: React.ReactNode; label: string; classNam
   syncing: {
     icon: <RefreshCw className="w-3.5 h-3.5 animate-spin" />,
     label: 'Synchronisation...',
-    className: 'bg-accent/20 text-accent',
+    className: 'bg-gold/15 text-gold',
   },
   synced: {
     icon: <Check className="w-3.5 h-3.5" />,

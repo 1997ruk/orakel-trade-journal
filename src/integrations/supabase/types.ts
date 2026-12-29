@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_log: {
+        Row: {
+          action: string
+          created_at: string
+          detail: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          detail?: string
+          id?: number
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          detail?: string
+          id?: number
+        }
+        Relationships: []
+      }
       admins: {
         Row: {
           user_id: string
@@ -24,6 +46,31 @@ export type Database = {
         }
         Update: {
           user_id?: string
+        }
+        Relationships: []
+      }
+      announcements: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          title?: string
         }
         Relationships: []
       }
@@ -283,6 +330,68 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_codes: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          days: number
+          expires_at: string | null
+          max_uses: number
+          uses: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          days: number
+          expires_at?: string | null
+          max_uses: number
+          uses?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          days?: number
+          expires_at?: string | null
+          max_uses?: number
+          uses?: number
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          answered_at: string | null
+          created_at: string
+          id: string
+          message: string
+          reply: string | null
+          seen: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          reply?: string | null
+          seen?: boolean
+          user_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          reply?: string | null
+          seen?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       weekly_goals: {
         Row: {
           created_at: string
@@ -319,6 +428,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_support_message: {
+        Args: { p_id: string; p_reply?: string }
+        Returns: undefined
+      }
       billing_overview: { Args: { p_timezone?: string }; Returns: Json }
       complete_online_payment: { Args: { p_id: string }; Returns: undefined }
       delete_my_account: {
@@ -352,23 +465,40 @@ export type Database = {
       list_subscribers: {
         Args: Record<PropertyKey, never>
         Returns: {
+          confirmed: boolean
           email: string
           expires_at: string
           is_admin: boolean
           joined_at: string
+          last_seen_at: string
           payments: number
           total: number
+          trades: number
           user_id: string
         }[]
       }
+      list_support_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          answered_at: string
+          created_at: string
+          email: string
+          id: string
+          message: string
+          reply: string
+        }[]
+      }
+      mark_replies_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       record_play_purchase: {
         Args: { p_reference: string; p_user_id: string }
         Returns: string
       }
+      redeem_promo_code: { Args: { p_code: string }; Returns: Json }
       review_payment: {
         Args: { p_approve: boolean; p_id: string; p_note?: string }
         Returns: undefined
       }
+      send_support_message: { Args: { p_message: string }; Returns: undefined }
       submit_payment: {
         Args: { p_operator: string; p_phone: string; p_reference: string }
         Returns: string

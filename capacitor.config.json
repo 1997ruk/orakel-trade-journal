@@ -2,7 +2,7 @@
   "appId": "com.orakeltradingacademy.journal",
   "appName": "Orakel Journal",
   "webDir": "dist",
-  "backgroundColor": "#121212",
+  "backgroundColor": "#10141A",
   "plugins": {
     "SystemBars": { "style": "DARK" }
   }

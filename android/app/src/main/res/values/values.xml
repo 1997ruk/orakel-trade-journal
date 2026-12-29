@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Orakel Journal</string>
-    <color name="background">#121212</color>
+    <color name="background">#10141A</color>
 
     <!-- Capacitor looks for this name once the app has started -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">

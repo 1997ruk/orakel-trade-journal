@@ -23,7 +23,7 @@ const Privacy = () => (
     description="Quelles données Orakel Trading Journal enregistre, à quoi elles servent, qui y a accès et comment les supprimer."
     path={PRIVACY_PATH}
   >
-    <p>{PUBLISHER} – Orakel Trading Journal<br />Dernière mise à jour : 27 décembre 2026</p>
+    <p>{PUBLISHER} – Orakel Trading Journal<br />Dernière mise à jour : 29 décembre 2026</p>
 
     <h2>1. Présentation générale</h2>
     <p>Orakel Trading Journal est une solution numérique développée et publiée par {PUBLISHER}, destinée à accompagner les traders dans le suivi, l'analyse et l'amélioration de leurs performances sur les marchés financiers.</p>
@@ -114,7 +114,9 @@ const Privacy = () => (
       'La date de votre inscription ;',
       "Votre statut d'abonnement ;",
       'Vos informations de paiement ;',
-      'La durée de validité de votre accès Premium.',
+      'La durée de validité de votre accès Premium ;',
+      'La date de votre dernière activité et le nombre de trades enregistrés, sans leur contenu ;',
+      "Les messages que vous envoyez depuis la page d'aide.",
     ]} />
     <p>L'accès au contenu de votre journal personnel n'est pas destiné à la consultation administrative ordinaire. Un accès technique exceptionnel pourrait toutefois être nécessaire pour résoudre un incident, assurer la maintenance ou répondre à une demande d'assistance, dans la limite des autorisations disponibles et des nécessités de l'intervention.</p>
     <h3>4.3. Absence de partage entre utilisateurs</h3>

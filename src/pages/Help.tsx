@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import InfoPage, { ContactLink } from '@/components/InfoPage';
+import { useEffect, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import InfoPage from '@/components/InfoPage';
+import SupportForm from '@/components/SupportForm';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { isNativeApp } from '@/lib/nativeApp';
 import { DELETE_ACCOUNT_PATH, HELP_PATH } from '@/lib/site';
@@ -14,7 +15,7 @@ const FIRST_STEPS = [
   ['Créez votre compte', 'Entrez votre e-mail et un mot de passe, puis ouvrez le lien reçu par e-mail pour confirmer votre adresse. Regardez aussi dans les courriers indésirables.'],
   ['Ajoutez un trade', "Touchez le bouton doré « + ». Indiquez l'actif, le sens (Buy ou Sell), votre prix d'entrée, votre stop et votre objectif, puis le résultat."],
   ['Soyez honnête', "Dites si vous avez respecté votre plan et ce que vous ressentiez. C'est ce qui vous fera progresser le plus."],
-  ['Regardez vos chiffres', "Après une dizaine de trades, l'onglet « Dashboard » montre ce qui marche et ce qui vous coûte."],
+  ['Regardez vos chiffres', "Après une dizaine de trades, l'écran « Accueil » montre ce qui marche et ce qui vous coûte."],
 ];
 
 const WORDS: [string, string][] = [
@@ -31,10 +32,13 @@ const TOPICS: { title: string; topics: Topic[] }[] = [
   {
     title: 'Le journal',
     topics: [
-      { question: 'Comment corriger ou supprimer un trade ?', answer: 'Dans l\'onglet « Journal », touchez le crayon pour modifier un trade, ou la corbeille pour le supprimer. Une suppression est définitive.' },
+      { question: 'Comment savoir quelle taille prendre ?', answer: "Ouvrez « Taille de position » sur l'accueil. Indiquez votre capital, le risque accepté, votre entrée et votre stop : l'application calcule les lots. Vérifiez toujours la valeur d'un lot chez votre courtier." },
+      { question: 'Comment retrouver un ancien trade ?', answer: "Dans l'onglet « Journal », écrivez un mot de vos notes, un tag ou un setup. Vous pouvez aussi n'afficher que les gains, les pertes ou les trades hors plan." },
+      { question: 'Comment récupérer mes trades dans Excel ?', answer: "Dans le menu en haut à droite, touchez « Exporter mes trades (Excel) »." },
+      { question: 'Comment corriger ou supprimer un trade ?', answer: 'Dans l\'onglet « Journal », touchez un trade pour le modifier, ou la corbeille pour le supprimer. Une suppression est définitive.' },
       { question: 'Dois-je calculer le R moi-même ?', answer: "Non. Il est calculé d'après votre entrée, votre stop et votre objectif. Changez-le seulement si vous êtes sorti à un autre prix." },
       { question: 'Comment ajouter une capture de mon graphique ?', answer: 'Dans le formulaire du trade, touchez « Ajouter une capture » et choisissez une image. Elle est allégée avant l\'envoi pour économiser vos données mobiles.' },
-      { question: 'À quoi servent les objectifs de la semaine ?', answer: 'Fixez un nombre de trades, un winrate et un profit en R à atteindre. Touchez les réglages du cadre « Objectifs Hebdo » pour les changer.' },
+      { question: 'À quoi servent les objectifs de la semaine ?', answer: 'Fixez un nombre de trades, un winrate et un profit en R à atteindre. Touchez les réglages du cadre « Objectifs de la semaine » pour les changer.' },
     ],
   },
   {
@@ -70,7 +74,12 @@ const TOPICS: { title: string; topics: Topic[] }[] = [
   },
 ];
 
-const Help = () => (
+const Help = () => {
+  // The browser looks for the section before the page is drawn
+  const { hash } = useLocation();
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+
+  return (
   <InfoPage
     title="Aide"
     description="Comment utiliser Orakel Trading Journal : ajouter un trade, comprendre ses statistiques, travailler sans connexion."
@@ -79,7 +88,7 @@ const Help = () => (
     <h2>Bien commencer</h2>
     <ol className="!list-none space-y-3 !pl-0">
       {FIRST_STEPS.map(([title, text], i) => (
-        <li key={title} className="flex gap-3 rounded-lg border border-border bg-card p-4">
+        <li key={title} className="flex gap-3 panel p-4">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full gradient-gold text-sm font-bold text-primary-foreground">{i + 1}</span>
           <div><p className="font-semibold text-foreground">{title}</p><p className="text-sm">{text}</p></div>
         </li>
@@ -87,7 +96,7 @@ const Help = () => (
     </ol>
 
     <h2>Les mots à connaître</h2>
-    <dl className="divide-y divide-border rounded-lg border border-border bg-card px-4">
+    <dl className="divide-y divide-border panel px-4">
       {WORDS.map(([word, meaning]) => (
         <div key={word} className="py-3"><dt className="font-semibold text-gold">{word}</dt><dd className="text-sm">{meaning}</dd></div>
       ))}
@@ -107,9 +116,10 @@ const Help = () => (
       </section>
     ))}
 
-    <h2>Une autre question ?</h2>
-    <p>Écrivez-nous : <ContactLink /></p>
+    <h2 id="ecrire" className="scroll-mt-4">Écrire à Orakel</h2>
+    <SupportForm />
   </InfoPage>
-);
+  );
+};
 
 export default Help;

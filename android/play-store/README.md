@@ -18,6 +18,16 @@ les trades qu'elles montrent sont fictifs.
 Notez vos trades, suivez vos statistiques et gagnez en discipline.
 ```
 
+**Nouveautés de la version 2.2.0** (500 caractères au plus) :
+
+```
+• Nouvel accueil, plus clair et plus doux
+• Votre score de discipline et ce que vos trades montrent
+• Calculateur de taille de position
+• Recherche dans le journal et export pour Excel
+• Écrivez-nous depuis l'application
+```
+
 **Description complète** (4 000 caractères au plus) :
 
 ```
@@ -28,17 +38,23 @@ VOTRE JOURNAL
 • R multiple calculé à partir de vos prix
 • Émotion ressentie, respect du plan, notes avant et après le trade
 • Captures d'écran et tags
-• Filtres par date, actif et setup
+• Recherche par mot, et filtres par résultat, actif, setup et date
+• Export de vos trades pour Excel
 
 VOTRE TABLEAU DE BORD
-• Winrate, profit net en R et taux de discipline
+• Score de discipline, winrate et profit net en R
+• Ce que vos trades montrent : votre meilleur setup, ce que coûtent les trades hors plan, les émotions à surveiller
 • Courbe de performance par semaine, mois ou trimestre
 • Calendrier des gains et des pertes
 • Objectifs de la semaine : nombre de trades, winrate et R
 
+AVANT D'ENTRER
+• Calculateur de taille de position : vos lots selon votre capital, votre risque et votre stop
+
 GRAPHIQUES EN DIRECT ET AIDE
 • Graphiques TradingView : devises, or, indices et cryptomonnaies, avec outils de dessin
 • Un guide clair pour débuter et comprendre chaque chiffre
+• Écrivez-nous depuis l'application et lisez la réponse sur votre accueil
 
 MÊME HORS CONNEXION
 Ajoutez un trade sans réseau : il est envoyé dès que la connexion revient. Votre journal est le même sur téléphone et sur ordinateur.
@@ -74,6 +90,7 @@ Orakel Journal ne passe aucun ordre, ne gère pas d'argent et ne donne pas de co
 | Autres informations financières (les trades saisis) | Oui | Fonctionnement de l'application |
 | Photos (captures d'écran ajoutées) | Non | Fonctionnement de l'application |
 | Autre contenu généré par l'utilisateur (notes, objectifs) | Non | Fonctionnement de l'application |
+| Autres messages dans l'application (questions envoyées depuis l'aide) | Non | Fonctionnement de l'application |
 | Historique des achats (une fois la vente ouverte) | Non | Fonctionnement de l'application |
 
 Ces réponses et la page de confidentialité doivent dire la même chose : si l'app change, corriger les deux.
